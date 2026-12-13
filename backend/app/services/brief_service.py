@@ -2,7 +2,8 @@
 
 The brief uses the company's public home page (and its "About" page if linked), fetched with
 the polite fetcher (robots.txt, at least 3 s per host, no login), the inquiry, the account's
-past interactions and the knowledge base. A confidential account is not sent to the AI.
+past interactions and the knowledge base. A confidential account or opportunity is not sent to
+the AI.
 """
 
 import asyncio
@@ -20,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.adapters.http import Fetcher, FetchError
 from app.ai.llm_service import AIUnavailable, LLMService, QuotaExhausted, QuotaWait
 from app.core.db import utcnow
-from app.models.accounts import Account
+from app.models.accounts import Account, Opportunity
 from app.models.assist import Inquiry
 from app.models.core import User
 from app.services import (
@@ -133,7 +134,8 @@ def process_brief(
     if inquiry is None:
         return "deleted"
     account = db.get(Account, inquiry.account_id) if inquiry.account_id else None
-    if account is not None and account.confidential:
+    opp = db.get(Opportunity, inquiry.opportunity_id) if inquiry.opportunity_id else None
+    if (account is not None and account.confidential) or (opp is not None and opp.confidential):
         inquiry.brief_status = "needs_review"
         inquiry.brief_error = "Confidential account: the brief is not made by AI (Section 7)."
         db.commit()

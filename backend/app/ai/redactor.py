@@ -1,7 +1,8 @@
 """Placeholder redaction for internal data sent to free-tier AI (BRD Section 7, data privacy).
 
-Person names, email addresses, phone numbers and money amounts are replaced with stable
-placeholders such as `[PERSON_1]` before a call, and restored in the AI result afterwards.
+Person names, email addresses, phone numbers, CNIC numbers and money amounts are replaced
+with stable placeholders such as `[PERSON_1]` before a call, and restored in the AI result
+afterwards.
 Names are found from a list of known names (users, contacts) plus honorific patterns.
 """
 
@@ -18,6 +19,8 @@ _PHONE = re.compile(
     r"|(?:UAN|uan)[:\s]*\d{3}[\s.-]?\d{3}[\s.-]?\d{3}"  # UAN 111-222-333
     r")(?![\w])"
 )
+# Pakistani national identity card number: 12345-1234567-1 (or the same 13 digits unbroken).
+_CNIC = re.compile(r"(?<![\w-])\d{5}-?\d{7}-?\d(?![\w-])")
 _CURRENCY = r"(?:PKR|Rs\.?|USD|US\$|\$|EUR|€|GBP|£|AED)"
 _MAGNITUDE = r"(?:\s?(?:million|billion|crore|lakh|lac|thousand|mn|bn|[kKmM])\b)?"
 _NUMBER = r"\d[\d,]*(?:\.\d+)?"
@@ -30,7 +33,7 @@ _HONORIFIC_NAME = re.compile(
     r"\b(?:Mr|Mrs|Ms|Miss|Dr|Prof|Engr|Sir|Madam|Syed|Mian|Ch)\.?\s+"
     r"[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}"
 )
-_PLACEHOLDER = re.compile(r"\[(PERSON|EMAIL|PHONE|AMOUNT)_\d+\]")
+_PLACEHOLDER = re.compile(r"\[(PERSON|EMAIL|PHONE|CNIC|AMOUNT)_\d+\]")
 
 
 class Redactor:
@@ -69,6 +72,7 @@ class Redactor:
 
     def redact(self, text: str) -> str:
         text = self._sub(_EMAIL, "EMAIL", text)
+        text = self._sub(_CNIC, "CNIC", text)  # before phones: 13 digits look like a number too
         text = self._sub(_AMOUNT, "AMOUNT", text)
         text = self._sub(_PHONE, "PHONE", text)
         for pattern in self._name_patterns:
