@@ -15,7 +15,10 @@ BACKUP_DIR="${BACKUP_DIR:-/var/backups/novu}"
 COMPOSE_FILE="${COMPOSE_FILE:-$SCRIPT_DIR/docker-compose.yml}"
 KEEP_DAILY="${KEEP_DAILY:-14}"
 KEEP_WEEKLY="${KEEP_WEEKLY:-8}"
+# Compose would look for .env next to the compose file (infra/); ours is in the repository root.
+ENV_FILE="${ENV_FILE:-$SCRIPT_DIR/../.env}"
 COMPOSE=(docker compose -f "$COMPOSE_FILE")
+if [[ -f "$ENV_FILE" ]]; then COMPOSE+=(--env-file "$ENV_FILE"); fi
 PG_DUMP_CMD="${PG_DUMP_CMD:-}"
 
 log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] backup: $*"; }

@@ -24,7 +24,10 @@ if [[ -n "${LOCAL_PG_BIN:-}" ]]; then
   psql_admin() { "$LOCAL_PG_BIN/psql" -X -q -At -v ON_ERROR_STOP=1 -d postgres "$@"; }
   restore() { "$LOCAL_PG_BIN/pg_restore" --no-owner --no-privileges -d "$SCRATCH_DB" "$1"; }
 else
+  # Compose would look for .env next to the compose file; ours is in the repository root.
+  ENV_FILE="${ENV_FILE:-$SCRIPT_DIR/../.env}"
   COMPOSE=(docker compose -f "${COMPOSE_FILE:-$SCRIPT_DIR/docker-compose.yml}")
+  if [[ -f "$ENV_FILE" ]]; then COMPOSE+=(--env-file "$ENV_FILE"); fi
   pg() { "${COMPOSE[@]}" exec -T postgres sh -c "$1"; }
   live_db='$POSTGRES_DB'
   psql_live() { pg "psql -X -q -At -v ON_ERROR_STOP=1 -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" $*"; }

@@ -4,6 +4,8 @@ How to install, run, back up and restore Novu Deal Radar. Written for the NovuLa
 
 ## 1. Install on a fresh Ubuntu 24.04 server
 
+The step-by-step guide, with the pilot checklist, is [DEPLOYMENT.md](DEPLOYMENT.md). The short version:
+
 Requirements: 2+ CPU cores, 4+ GB RAM, 50+ GB SSD, a second disk or mount for backups (BRD Section 9).
 
 ```bash
@@ -26,7 +28,7 @@ make up                 # = docker compose -f infra/docker-compose.yml --env-fil
 curl -s http://localhost/api/v1/health | python3 -m json.tool
 ```
 
-The backend container applies migrations (`alembic upgrade head`) and loads the seed data each time it starts. Both steps are safe to repeat. The first Admin account is `ADMIN_EMAIL` / `ADMIN_PASSWORD`. If `ADMIN_PASSWORD` is empty, a one-time password is printed in `docker compose logs backend`.
+The backend container applies migrations (`alembic upgrade head`) and loads the seed data each time it starts. Both steps are safe to repeat. The first Admin account is `ADMIN_EMAIL` / `ADMIN_PASSWORD`. The first login asks for a new password before anything else works; the same applies to every password an Admin sets. In production a known default or a password under 12 characters stops the start. If `ADMIN_PASSWORD` is empty, a one-time password is printed in `docker compose -f infra/docker-compose.yml --env-file .env logs backend`.
 
 **HTTPS:** point a DNS name (for example `deals.novulabs.net`) at the server, put it in `SITE_ADDRESS` and `APP_BASE_URL`, and open ports 80 and 443. Caddy gets a free Let's Encrypt certificate automatically. If the server is internal only, reach it over WireGuard. In that case set `SITE_ADDRESS=:80` and `COOKIE_SECURE=false`, which is acceptable only inside the VPN.
 
@@ -65,9 +67,9 @@ After changing `.env`, restart: `make up` (Compose recreates the changed contain
 | Who changed what | Admin → Audit log |
 | Sources working? | Admin → Sources (tabs: tender portals, regulators, account lists): health, last run, last error, "Run now". Admins get an alert after 3 empty runs in a row or a failed run |
 | Mailboxes polling? | Admin → Mailboxes: last poll, last error, whether the password variable is set. Admins get one alert when polling starts to fail |
-| Logs | `make logs` or `docker compose -f infra/docker-compose.yml logs -f backend worker-ai` (JSON lines with `request_id`) |
+| Logs | `make logs` or `docker compose -f infra/docker-compose.yml --env-file .env logs -f backend worker-ai` (JSON lines with `request_id`) |
 
-Changing a schedule in Settings → `schedules`, or a source's schedule, adding a source or enabling/disabling one, takes effect after `docker compose -f infra/docker-compose.yml restart beat`.
+Changing a schedule in Settings → `schedules`, or a source's schedule, adding a source or enabling/disabling one, takes effect after `docker compose -f infra/docker-compose.yml --env-file .env restart beat`.
 
 ### Tender Radar settings (Settings → `tender_radar`)
 
@@ -174,8 +176,8 @@ Install the nightly job (02:00 PKT):
 ```bash
 sudo mkdir -p /mnt/backup/novu && sudo chown $USER /mnt/backup/novu
 crontab -e
-# add these two lines:
-CRON_TZ=Asia/Karachi
+# add this line (set the server to Pakistan time first: sudo timedatectl set-timezone Asia/Karachi;
+# Ubuntu's cron ignores CRON_TZ):
 0 2 * * * cd /opt/novu && BACKUP_DIR=/mnt/backup/novu bash infra/backup.sh >> /mnt/backup/novu/backup.log 2>&1
 ```
 

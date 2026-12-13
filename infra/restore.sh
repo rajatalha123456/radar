@@ -6,7 +6,10 @@ set -euo pipefail
 
 archive="${1:?usage: restore.sh <backup.tar.gz>}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Compose would look for .env next to the compose file (infra/); ours is in the repository root.
+ENV_FILE="${ENV_FILE:-$SCRIPT_DIR/../.env}"
 COMPOSE=(docker compose -f "${COMPOSE_FILE:-$SCRIPT_DIR/docker-compose.yml}")
+if [[ -f "$ENV_FILE" ]]; then COMPOSE+=(--env-file "$ENV_FILE"); fi
 APP_SERVICES=(caddy frontend backend worker-default worker-ai beat)
 
 [[ -f "$archive" ]] || { echo "No such file: $archive" >&2; exit 1; }

@@ -4,6 +4,8 @@ NovuLabs' self-hosted sales and business-development platform. It finds tenders,
 
 **Status: all phases (0 to 5) are built.** Phases 3 (Architect Assist), 4 (Product Lane and Content Studio) and 5 (Analytics and hardening) are waiting for management review. Go-live also needs the open questions in [docs/DECISIONS.md](docs/DECISIONS.md) answered, in particular the outreach mailbox set-up (SPF, DKIM, DMARC) before `OUTREACH_SENDING_ENABLED=true`. What each phase delivers is listed below; phase reports are in `docs/reports/`.
 
+Installing on a server: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Daily operation: [docs/RUNBOOK.md](docs/RUNBOOK.md).
+
 ## Stack
 
 FastAPI · SQLAlchemy 2 · Alembic · Celery + Redis · PostgreSQL 16 + pgvector · Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · TanStack Query and Table · Gemini and Groq free-tier APIs · Caddy. Everything runs from one `docker compose` file on one server.
