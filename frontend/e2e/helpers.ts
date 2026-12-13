@@ -3,7 +3,7 @@ import { type APIRequestContext, expect, type Page, request } from "@playwright/
 export const ROLES = ["admin", "director", "architect", "bd_executive", "bid_coordinator", "marketing"] as const;
 export type Role = (typeof ROLES)[number];
 
-export const PASSWORD = process.env.E2E_USER_PASSWORD ?? "E2e-Password-12345";
+export const PASSWORD = process.env.E2E_USER_PASSWORD ?? "E2e-Role-Passphrase-4711";
 export const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "admin@novulabs.net";
 export const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "Admin-Local-12345";
 export const MOCK_URL = `http://127.0.0.1:${process.env.E2E_MOCK_PORT ?? 4010}`;
@@ -14,7 +14,8 @@ export function emailFor(role: Role): string {
   return role === "admin" ? ADMIN_EMAIL : `e2e.${role}@novulabs.net`;
 }
 export function passwordFor(role: Role): string {
-  return role === "admin" ? ADMIN_PASSWORD : PASSWORD;
+  // After global setup the admin has its own password (forced first change), passed in the env.
+  return role === "admin" ? (process.env.E2E_ADMIN_PASSWORD ?? ADMIN_PASSWORD) : PASSWORD;
 }
 export const stateFile = (role: Role) => `e2e/.auth/${role}.json`;
 

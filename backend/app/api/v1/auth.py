@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 
 from app.api.deps import DB, REVOKED_PREFIX, CurrentUser
 from app.core import audit
-from app.core.config import get_settings
+from app.core.config import admin_password_problem, get_settings
 from app.core.db import utcnow
 from app.core.errors import AppError, TooManyRequests, Unauthorized
 from app.core.logging import client_ip_var
@@ -171,5 +171,11 @@ def totp_disable(body: TotpCodeIn, user: CurrentUser, db: DB) -> None:
 def change_password(body: PasswordChangeIn, user: CurrentUser, db: DB) -> None:
     if not verify_password(user.password_hash, body.current_password):
         raise AppError("Current password is wrong", code="invalid_credentials")
+    if body.new_password == body.current_password:
+        raise AppError("Choose a password different from the current one", code="same_password")
+    if admin_password_problem(body.new_password):
+        raise AppError("This password is too common; choose another", code="weak_password")
     user.password_hash = hash_password(body.new_password)
+    user.must_change_password = False
+    audit.record(db, "password_changed", entity_type="users", entity_id=user.id)
     db.commit()

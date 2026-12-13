@@ -32,6 +32,11 @@ class User(Base):
     # Encrypted with the app key (never plain text); TOTP is active when totp_enabled is true.
     totp_secret: Mapped[str | None] = mapped_column(String(255))
     totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Set for the first admin and for passwords an Admin chose; the user must pick their own
+    # before anything else works (deps.get_current_user).
+    must_change_password: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )
     # {"telegram_chat_id": "...", "events": {"<event_type>": ["in_app", "email", ...]}}
     notification_prefs: Mapped[dict[str, Any]] = mapped_column(
         JSONB, default=dict, server_default="{}"

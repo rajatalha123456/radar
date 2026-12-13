@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { login, ROLES, type Role } from "./helpers";
+import { apiAs, login, ROLES, type Role } from "./helpers";
 
 // What each role should see in the sidebar (BRD Section 4 matrix) and whether it can add tenders.
 const EXPECT: Record<Role, { admin: boolean; accounts: boolean; addTender: boolean }> = {
@@ -45,4 +45,30 @@ test("a wrong password is refused", async ({ page }) => {
   // Next.js adds its own (empty) alert region, so the message is matched by its text too.
   await expect(page.getByRole("alert").filter({ hasText: "Invalid email or password" })).toBeVisible();
   await expect(page).toHaveURL(/\/login/);
+});
+
+test("a password set by an Admin must be replaced at first login", async ({ page, baseURL }) => {
+  const admin = await apiAs("admin", baseURL ?? "");
+  const email = `e2e.newhire.${Date.now()}@novulabs.net`;
+  const created = await admin.post("/api/v1/users", {
+    data: { email, name: "E2E New Hire", password: "Temp-Password-4321", roles: ["marketing"] },
+    headers: { "X-CSRF-Token": admin.csrf },
+  });
+  expect(created.status()).toBe(201);
+  await admin.dispose();
+
+  await page.goto("/login", { waitUntil: "networkidle" });
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("Temp-Password-4321");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/change-password/);
+  // Nothing else works until the password is changed.
+  expect(await page.evaluate(async () => (await fetch("/api/v1/tasks")).status)).toBe(403);
+
+  await page.getByLabel("Current password").fill("Temp-Password-4321");
+  await page.getByLabel("New password", { exact: true }).fill("My-Own-Password-2027");
+  await page.getByLabel("Repeat the new password").fill("My-Own-Password-2027");
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await expect(page.getByRole("navigation")).toBeVisible();
+  expect(await page.evaluate(async () => (await fetch("/api/v1/tasks")).status)).toBe(200);
 });

@@ -66,8 +66,13 @@ def create_user(body: UserCreate, _: Writer, db: DB) -> UserOut:
     email = body.email.lower()
     if db.scalar(select(User.id).where(func.lower(User.email) == email)):
         raise Conflict("A user with this email already exists")
+    # The Admin chose this password, so the user replaces it at first login.
     user = User(
-        email=email, name=body.name, password_hash=hash_password(body.password), roles=body.roles
+        email=email,
+        name=body.name,
+        password_hash=hash_password(body.password),
+        roles=body.roles,
+        must_change_password=True,
     )
     db.add(user)
     db.commit()
@@ -112,6 +117,8 @@ def update_user(user_id: uuid.UUID, body: UserUpdate, actor: Writer, db: DB) -> 
             raise AppError("You cannot remove your own Admin role", code="self_lockout")
     if password := changes.pop("password", None):
         user.password_hash = hash_password(password)
+        # A reset by an Admin is a temporary password; one's own stays one's own.
+        user.must_change_password = user.id != actor.id
     for key, value in changes.items():
         setattr(user, key, value)
     db.commit()

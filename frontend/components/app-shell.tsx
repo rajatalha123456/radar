@@ -125,7 +125,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const unread = useQuery({
     queryKey: ["notifications", "unread"],
     queryFn: () => api<{ count: number }>("/notifications/unread-count"),
-    enabled: !!me,
+    enabled: !!me && !me.must_change_password,
     refetchInterval: 60_000,
   });
 
@@ -143,6 +143,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, [error, pathname, router]);
 
+  // The API refuses everything else until the password an Admin set has been replaced.
+  useEffect(() => {
+    if (me?.must_change_password) router.replace(`/change-password?next=${encodeURIComponent(pathname)}`);
+  }, [me, pathname, router]);
+
   // Ctrl+K / Cmd+K: keyboard search (opens knowledge-base search).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -155,7 +160,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [router]);
 
-  if (isLoading || !me) return <Loading label="Checking your session…" />;
+  if (isLoading || !me || me.must_change_password) return <Loading label="Checking your session…" />;
 
   const visible = (items: NavItem[]) => items.filter((i) => !i.area || can(me, i.area, "R"));
   // The longest matching nav entry wins, so /tenders/board does not also highlight /tenders.

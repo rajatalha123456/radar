@@ -31,8 +31,9 @@ function LoginForm() {
       }),
     onSuccess: (me) => {
       qc.setQueryData(["me"], me);
-      const next = params.get("next");
-      router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
+      const raw = params.get("next");
+      const next = raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
+      router.replace(me.must_change_password ? `/change-password?next=${encodeURIComponent(next)}` : next);
     },
     onError: (err) => {
       if (err instanceof ApiError && err.code === "totp_required") setNeedTotp(true);

@@ -33,7 +33,7 @@ from app.api.v1 import (
     tenders,
     users,
 )
-from app.core.config import get_settings
+from app.core.config import admin_password_problem, get_settings
 from app.core.errors import error_body, install_error_handlers
 from app.core.logging import client_ip_var, configure_logging, request_id_var
 from app.core.security import CSRF_COOKIE, CSRF_HEADER, SESSION_COOKIE
@@ -118,6 +118,8 @@ def create_app() -> FastAPI:
     configure_logging()
     if config.is_production and config.app_secret_key.startswith("change-me"):
         raise RuntimeError("APP_SECRET_KEY must be set in production")
+    if config.is_production and (problem := admin_password_problem(config.admin_password)):
+        raise RuntimeError(problem)
 
     app = FastAPI(
         title="Novu Deal Radar API",

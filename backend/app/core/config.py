@@ -72,6 +72,25 @@ class Settings(BaseSettings):
         return self.app_env == "production"
 
 
+# Passwords that appear in this repository (dev defaults, examples): never accepted in production.
+KNOWN_DEFAULT_PASSWORDS = frozenset(
+    {"admin-local-12345", "e2e-password-12345", "change-me", "changeme", "password", "admin"}
+)
+MIN_ADMIN_PASSWORD = 12
+
+
+def admin_password_problem(password: str | None) -> str | None:
+    """Why ADMIN_PASSWORD may not be used in production, or None. Empty is fine: the seed then
+    makes a random one and prints it once."""
+    if not password:
+        return None
+    if password.strip().lower() in KNOWN_DEFAULT_PASSWORDS or password.lower().startswith("change"):
+        return "ADMIN_PASSWORD is a known default; choose a new one or leave it empty"
+    if len(password) < MIN_ADMIN_PASSWORD:
+        return f"ADMIN_PASSWORD must have at least {MIN_ADMIN_PASSWORD} characters"
+    return None
+
+
 @lru_cache
 def get_settings() -> Settings:
     return Settings()

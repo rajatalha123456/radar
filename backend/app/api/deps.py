@@ -18,6 +18,10 @@ from app.models.core import User
 DB = Annotated[Session, Depends(get_db)]
 
 REVOKED_PREFIX = "auth:revoked:"
+# What a user who must change their password may still do.
+PASSWORD_CHANGE_PATHS = frozenset(
+    {"/api/v1/auth/me", "/api/v1/auth/password", "/api/v1/auth/logout"}
+)
 
 
 def get_current_user(request: Request, db: DB) -> User:
@@ -30,6 +34,8 @@ def get_current_user(request: Request, db: DB) -> User:
     user = db.get(User, _uuid(payload.get("sub")))
     if user is None or not user.is_active:
         raise Unauthorized("Session expired")
+    if user.must_change_password and request.url.path not in PASSWORD_CHANGE_PATHS:
+        raise Forbidden("Choose a new password before continuing", code="password_change_required")
     # The audit hook reads the acting user from the session (contextvars set in a threadpool
     # dependency do not reach the endpoint).
     db.info["user_id"] = user.id

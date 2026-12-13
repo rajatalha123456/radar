@@ -96,6 +96,8 @@ export type Me = {
   roles: string[];
   is_active: boolean;
   totp_enabled: boolean;
+  /** The first login after an Admin set the password: the user must choose a new one first. */
+  must_change_password?: boolean;
   notification_prefs: { telegram_chat_id?: string; events?: Record<string, string[]> };
   booking_url?: string | null;
   permissions: Record<string, string[]>;

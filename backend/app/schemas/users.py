@@ -100,6 +100,7 @@ class UserOut(ORMModel):
     roles: list[str]
     is_active: bool
     totp_enabled: bool
+    must_change_password: bool = False
     notification_prefs: dict[str, Any]
     booking_url: str | None = None
     last_login_at: datetime | None

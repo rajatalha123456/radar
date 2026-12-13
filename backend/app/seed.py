@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
+from app.core.config import admin_password_problem, get_settings
 from app.core.db import get_sessionmaker
 from app.core.security import hash_password
 from app.models.accounts import Opportunity
@@ -237,9 +237,19 @@ def seed_admin(db: Session) -> str | None:
     email = s.admin_email.lower()
     if db.scalar(select(User).where(User.email == email)):
         return None
+    if s.is_production and (problem := admin_password_problem(s.admin_password)):
+        raise SystemExit(problem)
     password = s.admin_password or secrets.token_urlsafe(16)
+    # Whoever set it up knows this password (it is in .env or was printed): the first login
+    # must replace it, so no setup password stays in use.
     db.add(
-        User(email=email, name=s.admin_name, password_hash=hash_password(password), roles=["admin"])
+        User(
+            email=email,
+            name=s.admin_name,
+            password_hash=hash_password(password),
+            roles=["admin"],
+            must_change_password=True,
+        )
     )
     db.commit()
     return None if s.admin_password else password
