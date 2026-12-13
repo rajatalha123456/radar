@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { ExportButton } from "@/components/export-button";
 import { AccountTypeSelect, SectorBadges, SectorPicker, SectorSelect } from "@/components/sector-picker";
 import { AIStatusBadge, ScoreBadge } from "@/components/tender-badges";
 import { Badge } from "@/components/ui/badge";
@@ -110,6 +111,7 @@ export default function RegulatoryPage() {
         description="Circulars and notices from regulators, summarised and linked to the accounts they affect."
         actions={
           <div className="flex gap-2">
+            <ExportButton entity="regulatory" query={{ q: f.q, status: f.status }} />
             <Button variant="outline" asChild>
               <Link href="/regulatory/calendar">
                 <CalendarDays /> Compliance calendar

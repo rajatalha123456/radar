@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
+import { ExportButton } from "@/components/export-button";
 import { SectorBadges, SectorPicker, SectorSelect } from "@/components/sector-picker";
 import { AIStatusBadge, ScoreBadge } from "@/components/tender-badges";
 import { Badge } from "@/components/ui/badge";
@@ -281,11 +282,14 @@ function SignalsInbox() {
         title="Signals"
         description="Private-sector leads from news, job posts, directories, website checks and the team."
         actions={
-          can(me, "accounts", "W") ? (
+          <>
+            <ExportButton entity="signals" query={{ q: f.q, status: f.status }} />
+            {can(me, "accounts", "W") ? (
             <Button onClick={() => setAdding(true)}>
               <Plus /> Add signal
             </Button>
-          ) : null
+          ) : null}
+          </>
         }
       />
       <Card className="mb-4">

@@ -4,7 +4,8 @@ BACKEND = cd backend &&
 PY = $(BACKEND) .venv/bin/python
 
 .PHONY: help setup up down logs dev dev-backend dev-worker dev-frontend test test-backend \
-        test-frontend lint migrate migration seed backup restore dev-beat dev-services e2e e2e-local
+        test-frontend lint migrate migration seed backup restore restore-check dev-beat dev-services \
+        e2e e2e-local metabase-user metabase perf-seed perf-check coverage
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
@@ -79,3 +80,21 @@ backup: ## Run a backup now
 
 restore: ## Restore: make restore f=/path/to/novu-....tar.gz
 	bash infra/restore.sh "$(f)"
+
+restore-check: ## Monthly restore test into a scratch DB: make restore-check f=/path/to/novu-....tar.gz
+	bash infra/restore-check.sh "$(f)"
+
+metabase-user: ## AN-04: create/refresh the read-only DB user for Metabase (METABASE_DB_PASSWORD in .env)
+	$(COMPOSE) exec -T postgres sh -c 'test -n "$$METABASE_DB_PASSWORD" || { echo "Set METABASE_DB_PASSWORD in .env and run make up first"; exit 1; }; psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ro_password="$$METABASE_DB_PASSWORD"' < infra/metabase-readonly.sql
+
+metabase: ## AN-04: start the optional Metabase container on 127.0.0.1:3001
+	$(COMPOSE) --profile metabase up -d metabase
+
+coverage: ## Backend tests with the NFR-12 coverage gate (70% on app/services)
+	$(BACKEND) .venv/bin/pytest --cov=app/services --cov-report=term-missing:skip-covered --cov-fail-under=70
+
+perf-seed: ## NFR-09: fill a SEPARATE database with 50,000 tenders and 20,000 contacts
+	$(PY) scripts/perf_seed.py
+
+perf-check: ## NFR-09: time the list endpoints against the perf database
+	$(PY) scripts/perf_check.py

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
+  BarChart3,
   Bell,
   BookOpen,
   Bot,
@@ -60,6 +61,7 @@ const MAIN_NAV: NavItem[] = [
   { href: "/product-lane", label: "Product Lane", icon: Megaphone, area: "product_lane" },
   { href: "/content", label: "Content Studio", icon: PenLine, area: "content" },
   { href: "/tasks", label: "Tasks", icon: CheckSquare },
+  { href: "/analytics", label: "Analytics", icon: BarChart3, area: "analytics" },
   { href: "/kb", label: "Knowledge base", icon: BookOpen, area: "knowledge_base" },
   { href: "/notifications", label: "Notifications", icon: Bell },
 ];

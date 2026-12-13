@@ -5,6 +5,7 @@ import { ExternalLink, Plus, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { ExportButton } from "@/components/export-button";
 import { BriefView, ReplyDraft } from "@/components/assist";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -175,11 +176,14 @@ export default function InquiriesPage() {
         title="Inquiries"
         description="New leads from the website form, the info@ mailbox and WhatsApp or phone. Each one gets an account, a contact, a Lead opportunity, an architect and a research brief."
         actions={
-          canWrite ? (
+          <>
+            <ExportButton entity="inquiries" query={{ q: filters.q, status: filters.status }} />
+            {canWrite ? (
             <Button onClick={() => setAdding(true)}>
               <Plus /> Log inquiry
             </Button>
-          ) : null
+          ) : null}
+          </>
         }
       />
       <Card className="mb-4">

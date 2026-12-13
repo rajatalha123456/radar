@@ -209,6 +209,27 @@ Checked 2026-12-12. `eproc.punjab.gov.pk` fails the TLS handshake ("record layer
 
 A single-page app backed by an internal API, like Punjab. Federal tenders are covered by the EPMS list above.
 
+## Adding a source, step by step
+
+**First, for every new site** (C5, NFR-05): open its terms of use and `robots.txt`. Do not add it if the terms forbid automated reading, the pages need a login or CAPTCHA, or the site answers 403 to our user agent. Write the check date in the status table above.
+
+**A. No code (most sites).** If the site lists tenders, notices or news as a plain HTML table, a repeated block or an RSS feed:
+
+1. Admin → Sources → choose the tab (Tender, Regulatory, Signal, Account list) → **Add source**.
+2. Pick the generic adapter: `generic_table` (tenders), `generic_regulatory` (notices), `generic_rss` or `generic_signal_list` (signals), `generic_account_list` (licensed-institution lists).
+3. Base URL = the site's address. Fill the config from the tables in this file. Find the CSS selectors with the browser's "Inspect" tool: one selector that matches each row, then one per field inside the row.
+4. Set the sectors (and account types for regulators), the schedule and the rate limit (at least 3 s). Save with Enabled unticked.
+5. Click **Run now**. Admin → Job monitor shows what was found; Admin → Sources shows the error if any. Check a few items against the website, fix the selectors, run again.
+6. When the items look right, tick Enabled and restart `beat` (RUNBOOK section 4).
+
+**B. A code adapter** (when the site needs paging rules, PDF parsing or detail pages that the generic adapters cannot handle):
+
+1. Save sample pages first: the list page and one or two detail pages (and a PDF advert if the site has them) under `backend/tests/fixtures/<adapter_key>/`. Tests use only these files.
+2. Copy the closest adapter (`app/adapters/tenders/kppra.py` is a small example) to `app/adapters/<module>/<adapter_key>.py`. Set `key`, `module`, `name` and `config_help`, keep the `@register` decorator, and implement `fetch_list`, `fetch_detail` and `parse` with the `Fetcher` you are given (never your own HTTP client).
+3. Add tests to `backend/tests/test_adapters.py` that parse the saved fixtures (see the `test_kppra_*` tests) and check every field you extract.
+4. Run `make test` and `make lint`. The adapter appears in Admin → Sources → Add source on the next start; continue with A.4 above.
+5. Document it here (next section).
+
 ## Documenting a new adapter
 
 Add a row to the status table and a section with: the source URL and the pages used, the date its terms of use and robots.txt were checked, the list and detail page structure, the fields extracted, the fixtures saved, and known quirks (scanned PDFs, Urdu text, pagination).

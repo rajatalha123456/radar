@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, Plus, Sparkles } from "lucide-react";
 import { useState } from "react";
 
+import { ExportButton } from "@/components/export-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -262,11 +263,14 @@ export default function ContentPage() {
         title="Content Studio"
         description="LinkedIn posts, newsletter items and client advisories drafted from regulatory items, anonymised case studies and product updates. Approved text is copied and posted by hand."
         actions={
-          canWrite ? (
+          <>
+            <ExportButton entity="content" query={{ status }} />
+            {canWrite ? (
             <Button onClick={() => setAdding(true)}>
               <Plus /> New idea
             </Button>
-          ) : null
+          ) : null}
+          </>
         }
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
+import { ExportButton } from "@/components/export-button";
 import { SectorPicker, SectorSelect } from "@/components/sector-picker";
 import { TenderTable } from "@/components/tender-table";
 import { Button } from "@/components/ui/button";
@@ -292,6 +293,7 @@ function Tenders() {
         description="Public tenders found by the crawlers, scored against the knowledge base. Times are Pakistan time."
         actions={
           <>
+            <ExportButton entity="tenders" query={{ q: filters.q, status: filters.stage }} />
             <Button variant="outline" asChild>
               <Link href="/tenders/board">
                 <Columns3 /> Board

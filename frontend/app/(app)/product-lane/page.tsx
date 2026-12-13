@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
+import { ExportButton } from "@/components/export-button";
 import { ImportForm } from "@/components/import-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -890,7 +891,17 @@ function ProductLane() {
   const canApprove = can(me, "product_lane", "A");
   return (
     <>
-      <PageHeader title="Product Lane" description="Lead lists, e-mail sequences with approval, replies and the suppression list for NovuLabs products." />
+      <PageHeader
+        title="Product Lane"
+        description="Lead lists, e-mail sequences with approval, replies and the suppression list for NovuLabs products."
+        actions={
+          <>
+            <ExportButton entity="product_leads" label="Leads CSV" />
+            <ExportButton entity="outreach_messages" label="Messages CSV" />
+            <ExportButton entity="suppression" label="Suppression CSV" />
+          </>
+        }
+      />
       <SendingBanner />
       <div className="mb-4 flex flex-wrap gap-1" role="tablist">
         {TABS.map((t) => (

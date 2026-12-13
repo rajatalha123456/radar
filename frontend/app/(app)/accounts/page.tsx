@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { ExportButton } from "@/components/export-button";
 import { DataTable } from "@/components/data-table";
 import { ImportForm } from "@/components/import-dialog";
 import { AccountTypeSelect, SectorBadges, SectorPicker, SectorSelect } from "@/components/sector-picker";
@@ -137,6 +138,7 @@ export default function AccountsPage() {
         description="Organisations NovuLabs could sell to. Procuring agencies are added from tenders automatically."
         actions={
           <>
+            <ExportButton entity="accounts" query={{ q }} />
             <Button variant="outline" onClick={() => router.push("/accounts/duplicates")}>
               <Copy /> Duplicates
             </Button>

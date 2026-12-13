@@ -17,6 +17,9 @@
   --warning: oklch(0.62 0.15 65);
   --sidebar: oklch(0.21 0.03 260);
   --sidebar-foreground: oklch(0.9 0.01 255);
+  /* Chart series (analytics): categorical slots 1-2, validated for colour-blind separation. */
+  --series-1: #257de0;
+  --series-2: #f47230;
 }
 
 .dark {
@@ -34,6 +37,8 @@
   --warning: oklch(0.75 0.14 70);
   --sidebar: oklch(0.14 0.015 260);
   --sidebar-foreground: oklch(0.88 0.01 255);
+  --series-1: #338ced;
+  --series-2: #e76624;
 }
 
 @theme inline {
@@ -51,6 +56,8 @@
   --color-warning: var(--warning);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
   --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Noto Nastaliq Urdu", sans-serif;
 }
 

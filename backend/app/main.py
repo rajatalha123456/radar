@@ -10,6 +10,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.api.v1 import (
     accounts,
     ai,
+    analytics,
     assist,
     audit,
     auth,
@@ -153,6 +154,7 @@ def create_app() -> FastAPI:
         assist,
         product_lane,
         content,
+        analytics,
     ):
         api.include_router(module.router)
     app.include_router(api)

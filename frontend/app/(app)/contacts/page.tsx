@@ -5,6 +5,7 @@ import { Copy, Plus, Upload } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { ExportButton } from "@/components/export-button";
 import { ContactForm } from "@/components/contact-form";
 import { ImportForm } from "@/components/import-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -51,6 +52,7 @@ export default function ContactsPage() {
         description="People at client and prospect organisations."
         actions={
           <div className="flex gap-2">
+            <ExportButton entity="contacts" query={{ q: filters.q, status: filters.consent_status }} />
             <Button variant="outline" asChild>
               <Link href="/accounts/duplicates">
                 <Copy /> Duplicates

@@ -5,6 +5,7 @@ import { Columns3, List } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { ExportButton } from "@/components/export-button";
 import { SectorSelect } from "@/components/sector-picker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -95,6 +96,8 @@ export default function PipelinePage() {
         title="Pipeline"
         description="Opportunities by stage. Drag a card to move it; the move is logged on the account timeline. Open a card for its workspace."
         actions={
+          <>
+            <ExportButton entity="opportunities" query={{ q: filters.q }} />
           <div className="flex rounded-md border border-border">
             <Button variant={view === "board" ? "secondary" : "ghost"} size="sm" onClick={() => setView("board")} aria-pressed={view === "board"}>
               <Columns3 /> Board
@@ -103,6 +106,7 @@ export default function PipelinePage() {
               <List /> List
             </Button>
           </div>
+          </>
         }
       />
       <Card className="mb-4">

@@ -42,6 +42,7 @@ EVENT_TYPES: dict[str, list[str]] = {
     "outreach_interested": ["in_app", "email", "telegram"],
     "outreach_reply": ["in_app"],
     "content_review": ["in_app"],
+    "weekly_digest": ["in_app", "email"],
 }
 CHANNELS = ("in_app", "email", "telegram", "slack", "whatsapp")
 

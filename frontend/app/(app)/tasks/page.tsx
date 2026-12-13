@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
+import { ExportButton } from "@/components/export-button";
 import { TaskForm, TaskList } from "@/components/tasks";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -51,11 +52,14 @@ export default function TasksPage() {
         title="Tasks"
         description="Follow-ups for accounts, opportunities, tenders and regulatory items."
         actions={
-          canCreate ? (
+          <>
+            <ExportButton entity="tasks" query={{ q: f.q, status: f.status }} />
+            {canCreate ? (
             <Button onClick={() => setAdding(true)}>
               <Plus /> Add task
             </Button>
-          ) : null
+          ) : null}
+          </>
         }
       />
       <Card className="mb-4">

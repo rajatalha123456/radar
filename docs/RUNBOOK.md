@@ -131,6 +131,28 @@ Jobs: `outreach_send` (every 5 minutes) and `outreach_ai_pending` (hourly at :20
 
 Drafts come from regulatory items, case studies (client name replaced by [CLIENT]; NDA case studies are refused), products or your own angle. A Director or Admin approves; then "Copy" and post by hand, and mark it Published with the link. The system never posts anywhere.
 
+### Analytics and the Monday digest
+
+Analytics (every role) shows the numbers for 30 days, 90 days, 12 months or a custom range, in Pakistan time. Every chart has a **Table** view and a **CSV** download; every list has **Export CSV** (the same search and status filter as the screen). Each export is in the audit log with the user, the list, the filters and the row count. Counting rules are in docs/DECISIONS.md (D-144..D-147): tenders are counted by the date they were found; PKR and USD are never added together; simulated outreach is shown apart from sent.
+
+The Monday digest goes out at 09:00 PKT to every active Director (job `weekly_digest`; Admin → Job monitor). It is sent once per week even if the job runs again. **Analytics → Monday digest → Preview** shows the text without sending. A Director who gets no e-mail: check SMTP (section 3) and the Director's notification settings in My profile.
+
+### Metabase (optional, AN-04)
+
+For ad-hoc reports. Metabase reads the database as `metabase_ro`, which can only read business tables (not users, settings, mailboxes, audit, AI results, call transcripts or proposal text) and cannot write.
+
+```bash
+# 1. In .env set METABASE_DB_PASSWORD to a long random string, then:
+make up                 # postgres picks up the new variable
+make metabase-user      # creates/refreshes metabase_ro; run again after every upgrade
+make metabase           # starts Metabase on 127.0.0.1:3001 (server only)
+# 2. From your PC: ssh -L 3001:127.0.0.1:3001 user@server, open http://localhost:3001
+# 3. Add a database: PostgreSQL, host "postgres", port 5432, database novu,
+#    user metabase_ro, password = METABASE_DB_PASSWORD. Use the metabase_users view for names.
+```
+
+Metabase shows every business record, including confidential accounts, to anyone who can log in to it: give Metabase accounts to Admins and Directors only.
+
 ### When a tender source breaks
 
 1. Admin → Sources shows the error. Open the site in a browser: has the layout changed, or is the site down?
@@ -175,9 +197,30 @@ Then log in, open a knowledge-base item with an uploaded file and download it, a
 
 To restore onto a **new server**, follow section 1 (same `.env`, including the same `APP_SECRET_KEY`), run `make up` once so the volumes exist, then run `make restore`.
 
+### Monthly restore test without stopping anything
+
+`make restore-check f=<archive>` restores the archive into a **scratch** database (`novu_restore_check`) inside the postgres container, checks the schema version, compares every table's row count with the live database, counts the files, and drops the scratch database again. The live system keeps running and is never changed. It ends with `OK: … tables restored, … differ from live` (tables that changed since the backup was taken are listed) or `FAILED: <reason>` and exit code 1.
+
+```bash
+make restore-check f=$(ls -1t /mnt/backup/novu/daily/*.tar.gz | head -1)
+```
+
+Do this every month, and a full `make restore` on a spare machine at least twice a year.
+
 | Date | Archive | Restored by | Result |
 | --- | --- | --- | --- |
-| | | | |
+| 2026-12-13 | local dev backup (`backup.sh`, 38 MB) | build team, `restore-check.sh` with local PostgreSQL 16 | OK: 44 tables, 0 differ, 167 files, schema 0006 (Phase 5 test) |
+
+### Performance check (NFR-09)
+
+Run before go-live and after big changes, on the server or a copy of it. It never touches the real database:
+
+```bash
+make perf-seed     # creates database novu_perf with 50,000 tenders, 20,000 contacts, ...
+make perf-check    # times 19 list and dashboard requests; every one must stay under 2 s
+```
+
+Drop it afterwards: `docker compose -f infra/docker-compose.yml --env-file .env exec postgres dropdb -U novu novu_perf`.
 
 ## 7. Upgrades
 
@@ -185,6 +228,7 @@ To restore onto a **new server**, follow section 1 (same `.env`, including the s
 cd /opt/novu && git pull
 make setup     # rebuilds images (keeps .env)
 make up        # migrations run automatically on backend start
+make metabase-user   # only if you use Metabase: re-grant read access to new tables
 ```
 
 Take a backup before every upgrade.

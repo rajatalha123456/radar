@@ -2,6 +2,43 @@
 
 Every decision or assumption made while building, as required by BRD Section 1 and Section 13 (rule 11). Newest phase first. Each entry gives the decision, the reason, and the requirement it relates to.
 
+## Phase 5: Analytics and hardening (2026-12-13)
+
+Built at management's request before the Phase 3 and Phase 4 reviews; those reviews, and their open questions, are still pending. No schema change in this phase (the database stays at migration 0006).
+
+### Analytics (AN-01..AN-04)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| D-144 | A period is a range of Pakistan dates, both ends included; default the last 90 days, at most 3 years. **Tenders are counted as a cohort**: those found (created) in the period, and how far they have got since. *Relevant* = IT-related and scored at or above the digest threshold (40, `thresholds.tender_digest_score`). *Submitted* = stage submitted, won or lost. Win rate = won / (won + lost), so tenders still open do not lower it. Sample tenders are left out everywhere. | AN-01. One reading for every tender number; the funnel always adds up. |
+| D-145 | Pipeline value = the open opportunities **now** (lead … negotiation), by stage and by source, **per currency**. PKR and USD are never added together: no exchange rate is stored, and a made-up rate would mislead. Won/lost and win rate use opportunities closed in the period. | AN-01 ("pipeline value by stage and source"); Section 10 (money as decimal + currency). |
+| D-146 | Proposals: *sent* in the period; *on time* when sent by its SLA due time, *late* after it. Proposals without an SLA are counted but left out of the on-time rate. *Overdue now* = not sent and past due. | AN-01 ("proposals on time vs late"); AA-08 SLA. |
+| D-147 | Regulatory items found in the period by opportunity score band (70–100, 40–69, 0–39, not scored) and by regulator. Outreach: messages in the period with **simulated shown apart from sent** (a dry run never looks like real e-mail); replies exclude bounces; reply rate = replies / (sent + simulated); *interested* = replies classified interested; demos = demo steps reached in the period, from each lead's demo history. | AN-01; D-123. |
+| D-148 | Every role reads Analytics (Section 4 matrix). The dashboard shows totals and counts only, never record details, so e.g. Marketing sees how many proposals were late but cannot open them. | Section 4. |
+| D-149 | **CSV export** (`GET /export/{entity}.csv`): 13 lists (tenders, regulatory, accounts, contacts, opportunities, tasks, signals, inquiries, proposals, product leads, outreach messages, suppression list, content) and 8 chart data sets (`analytics_*`). A list needs Read on **its own area** (Marketing cannot export proposals; Bid Coordinators cannot export Product Lane leads); chart data needs Analytics Read. Filters: the list's search (`q`), `status`, `created_from`/`created_to` (not every screen filter). UTF-8 with a BOM so Excel shows Urdu; cells starting with `= + - @` are prefixed with `'` (CSV/formula injection); at most 50,000 rows, with a note row when cut. **Every export is written to the audit log** (who, which list, filters, row count). Message bodies are not exported. | AN-03; NFR-03; NFR-04 (contact data leaves the system only on purpose and traceably). |
+| D-150 | **Monday digest** (`weekly_digest` job, `0 9 * * 1` PKT, already in the schedule settings): to every active **Director** (Admins only if they are also Directors), in the app and by e-mail, linking to /analytics. Content: last week (Monday–Sunday PKT) in numbers, the top 5 new tenders, signals and regulatory items by score and the top new opportunities by value, and the deadlines of the next 14 days (tracked tenders, proposal SLAs, regulatory deadlines). Idempotent per week (`dedupe_key`), so a retry never sends twice. Directors can preview it on the Analytics screen; the preview sends nothing. | AN-02; NFR-07. |
+| D-151 | Week grouping in SQL uses a fixed UTC+5 offset, not the named zone `Asia/Karachi`: Pakistan has had no daylight saving since 2009, and the embedded PostgreSQL used on Windows has no time-zone database. | NFR-14. Found by the tests. |
+| D-152 | **Metabase (optional)** runs with the `metabase` compose profile on 127.0.0.1:3001 only (SSH tunnel or WireGuard), with its own settings volume and its phone-home features off. It connects as **`metabase_ro`**, created by `make metabase-user` from `infra/metabase-readonly.sql`: read-only transactions, 60 s statement timeout, 5 connections, SELECT only on business tables. Kept out: users, settings, mailboxes, audit_logs, notifications, ai_results, ai_usage, meetings (transcripts), proposal_versions (proposal text), alembic_version; a `metabase_users` view gives names and roles. New tables stay hidden until the script runs again. | AN-04 ("read-only"); NFR-02. |
+| D-153 | Charts are built in plain HTML/CSS (no chart library): one-series bars with values written next to them, weekly paired columns with a legend, hover tooltips, a table view and a CSV button on every chart. Colours are two categorical slots checked with a colour-blind validator in light and dark mode. | AN-01; NFR-13; no new dependency. |
+
+### Hardening (NFR checks)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| D-154 | **Route security test**: the test suite lists every endpoint from the OpenAPI document and checks that each one answers 401 without a login, and 403 for a logged-in user with no role. The only exceptions are listed with a reason: public by design (health, login, logout, inbound web hook, unsubscribe pages) and self-service (own profile, own notifications, own tasks, picker reference data). A new endpoint without a role check fails the build. | NFR-03 ("role checks on every API endpoint, with automated tests"). |
+| D-155 | Security review finding, fixed: file downloads (`GET /files/{id}`) only checked Architect Assist files (recordings, NDAs, proposals); any other file could be fetched by any logged-in user, even one without a role. Downloads now need a staff role first (Knowledge base Read, which every role has), then Architect Assist Read for those files. File IDs are random UUIDs, so this was low risk. | NFR-03; security review. |
+| D-156 | **Restore test**: `infra/restore-check.sh` (`make restore-check f=…`) restores a backup into a scratch database `novu_restore_check`, checks the schema version, compares every table's row count with the live database, counts the files, then drops the scratch database. The live database and files are never touched. Run monthly (RUNBOOK). | NFR-08 ("a restore is tested monthly and documented"). |
+| D-157 | **Performance check**: `scripts/perf_seed.py` fills a separate database `novu_perf` (refuses `novu`) with 50,000 tenders, 20,000 contacts, 8,000 accounts, 3,000 opportunities, 5,000 regulatory items, 10,000 signals and 5,000 tasks; `scripts/perf_check.py` times 19 list and dashboard requests in-process (API code, SQL, JSON; no network or browser rendering), 5 runs each; the slowest run must be under 2 s. The 30-minute crawl target cannot be measured without the live portals; it is bounded by the 3-second-per-host politeness rule and each source's page cap. | NFR-09. |
+| D-158 | Test coverage gate: `make coverage` fails below 70% line coverage on `app/services` (NFR-12 asks for services). | NFR-12. |
+
+### Open questions for management (Phase 5)
+
+- Who should receive the Monday digest besides Directors (for example Admins or BD leads)? Today: Directors only.
+- Should pipeline value be shown in one currency? That needs an exchange rate entered by someone (none is stored today).
+- Should Metabase be installed, and who may use it (it shows all business data, including confidential accounts, to whoever can log in to it)?
+- Where is the second backup disk, and who runs the monthly restore test (RUNBOOK) and signs it off?
+- The Python dependency audit (`pip-audit`) was not run in this phase; the frontend audit (`npm audit`) found nothing. Approve running `pip-audit` (it sends the package list to the public advisory database).
+
 ## Phase 4: Product Lane and Content Studio (2026-12-12)
 
 ### Safety rules (management brief for Phase 4)

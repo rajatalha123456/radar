@@ -127,6 +127,12 @@ JOBS: dict[str, JobDef] = {
         "PL-05, CS-01: re-queue reply classification and content drafts waiting for AI",
         "outreach_ai_pending",
     ),
+    "weekly_digest": JobDef(
+        "weekly_digest",
+        "AN-02: Monday 09:00 digest to Directors: last week's numbers, top new opportunities, "
+        "upcoming deadlines",
+        "weekly_digest",
+    ),
 }
 
 
@@ -448,6 +454,12 @@ def outreach_ai_pending(db: Session, run: JobRun | None = None) -> tuple[int, in
     return replies + drafts, replies + drafts
 
 
+def weekly_digest(db: Session, run: JobRun | None = None) -> tuple[int, int]:
+    from app.services import analytics_service
+
+    return analytics_service.send_weekly_digest(db)
+
+
 JOB_BODIES: dict[str, Callable[[Session, JobRun | None], tuple[int, int]]] = {
     "kb_doc_expiry_check": check_document_expiry,
     "kb_reembed_pending": reembed_pending,
@@ -468,6 +480,7 @@ JOB_BODIES: dict[str, Callable[[Session, JobRun | None], tuple[int, int]]] = {
     "inquiry_brief_pending": requeue_inquiry_briefs,
     "outreach_send": outreach_send,
     "outreach_ai_pending": outreach_ai_pending,
+    "weekly_digest": weekly_digest,
 }
 
 

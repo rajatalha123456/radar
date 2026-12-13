@@ -32,6 +32,10 @@ router = APIRouter(prefix="/files", tags=["files"])
 
 @router.get("/{file_id}")
 def download(file_id: uuid.UUID, user: CurrentUser, db: DB) -> FileResponse:
+    # Tender documents, KB files and imports: every staff role reads these areas; a logged-in
+    # user without any role gets nothing, not even "not found" (Phase 5 security review).
+    if not has_permission(user.roles, Area.KNOWLEDGE_BASE, Level.R):
+        raise Forbidden("Requires a role")
     stored = db.get(StoredFile, file_id)
     if stored is None:
         raise NotFound("File not found")

@@ -2,7 +2,7 @@
 
 NovuLabs' self-hosted sales and business-development platform. It finds tenders, tracks regulatory triggers, manages key accounts and speeds up proposals, with zero recurring software cost. The full specification is [docs/BRD.md](docs/BRD.md).
 
-**Status: Phase 1 (Tender Radar) is built, waiting for review.** Phase 0 (Foundation) gave the Docker setup, login and roles, audit log, settings, notifications, job monitor, file storage, the knowledge base with semantic search, and the AI service layer. Phase 1 adds the tender crawlers, AI extraction and scoring, alerts, the tender board, Go/No-Go, compliance checklists and bid packs. Later phases add Account Map, Regulatory Watch, Architect Assist, Product Lane, Content Studio and Analytics (BRD Section 12).
+**Status: all phases (0 to 5) are built.** Phases 3 (Architect Assist), 4 (Product Lane and Content Studio) and 5 (Analytics and hardening) are waiting for management review. Go-live also needs the open questions in [docs/DECISIONS.md](docs/DECISIONS.md) answered, in particular the outreach mailbox set-up (SPF, DKIM, DMARC) before `OUTREACH_SENDING_ENABLED=true`. What each phase delivers is listed below; phase reports are in `docs/reports/`.
 
 ## Stack
 
@@ -61,6 +61,10 @@ make seed                       # admin user, sample knowledge base, tender sour
 | `make migrate` | Apply Alembic migrations |
 | `make migration m="..."` | Autogenerate a new migration |
 | `make backup` / `make restore f=...` | Back up now / restore an archive |
+| `make restore-check f=...` | Monthly restore test into a scratch database (live data untouched) |
+| `make coverage` | Backend tests with the 70% coverage gate on `app/services` (NFR-12) |
+| `make perf-seed` / `make perf-check` | Fill a separate `novu_perf` database with 50,000 tenders and 20,000 contacts / time the list pages (NFR-09) |
+| `make metabase-user` / `make metabase` | Optional Metabase: read-only database user / start it on 127.0.0.1:3001 (AN-04) |
 
 `make` targets assume Linux or macOS paths (`.venv/bin`). On Windows, run the same commands with `.venv\Scripts\`.
 
@@ -92,7 +96,7 @@ cd frontend && npm run typecheck && npm test && npm run lint
 
 ### End-to-end tests (Playwright)
 
-`frontend/e2e/` drives a real browser against a running stack: login for every role, tender list filters and saved views, tender detail with AI badges and corrections, Go/No-Go with the Director's decision, the compliance checklist, bid pack downloads, Admin → Sources "Run now", the instant alert and the AI quality report (Phase 1); accounts, contacts, interactions, the pipeline board, tasks, CSV import and merge, a new sector with an owner, a licensed-institution list, a non-finance regulator whose notices become scored items with linked accounts, tasks, drafts and calendar deadlines, and the next best action (Phase 2); a signal source whose news item becomes a scored signal and account, the inbox actions, the website check and KB coverage (Phase 2b); a website-form inquiry with its research brief and reply draft, the NDA, a call recording transcribed into notes, the proposal draft, submit, Director approval, export and Sent within the SLA (Phase 3); a product with CSV leads, a suppressed address, a sequence written by Marketing that sends nothing until the Director approves it, simulated messages with the AI first line and an unsubscribe link, an unsubscribe, a pasted Interested reply that opens an opportunity, and content drafted from a case study and a regulatory item, approved, copied and marked published (Phase 4). A mock server (`frontend/e2e/mock-server.mjs`, port 4010) plays the tender portal, a regulator site, a news feed, a company website, the Gemini API, Groq chat and Whisper on Groq, so the real crawler and AI pipeline run with no outside calls and no AI quota. The tests create one user per role (`e2e.<role>@novulabs.net`) and disable the source they add.
+`frontend/e2e/` drives a real browser against a running stack: login for every role, tender list filters and saved views, tender detail with AI badges and corrections, Go/No-Go with the Director's decision, the compliance checklist, bid pack downloads, Admin → Sources "Run now", the instant alert and the AI quality report (Phase 1); accounts, contacts, interactions, the pipeline board, tasks, CSV import and merge, a new sector with an owner, a licensed-institution list, a non-finance regulator whose notices become scored items with linked accounts, tasks, drafts and calendar deadlines, and the next best action (Phase 2); a signal source whose news item becomes a scored signal and account, the inbox actions, the website check and KB coverage (Phase 2b); a website-form inquiry with its research brief and reply draft, the NDA, a call recording transcribed into notes, the proposal draft, submit, Director approval, export and Sent within the SLA (Phase 3); a product with CSV leads, a suppressed address, a sequence written by Marketing that sends nothing until the Director approves it, simulated messages with the AI first line and an unsubscribe link, an unsubscribe, a pasted Interested reply that opens an opportunity, and content drafted from a case study and a regulatory item, approved, copied and marked published (Phase 4); the analytics dashboard against the API, a period change, a chart's table view and CSV download, list exports with each list's own permission, the Monday digest reaching Directors once, and the dashboard, alerts and menu on a phone-sized screen (Phase 5). A mock server (`frontend/e2e/mock-server.mjs`, port 4010) plays the tender portal, a regulator site, a news feed, a company website, the Gemini API, Groq chat and Whisper on Groq, so the real crawler and AI pipeline run with no outside calls and no AI quota. The tests create one user per role (`e2e.<role>@novulabs.net`) and disable the source they add.
 
 ```bash
 cd frontend && npm install && npx playwright install chromium   # once
@@ -215,6 +219,23 @@ Product Lane (outbound for the SaaS products) and Content Studio. **No e-mail le
 | Copy button only; never posts to any social network | CS-03 | Content Studio |
 
 Before switching sending on, see docs/RUNBOOK.md → "Product Lane outreach".
+
+## What Phase 5 delivers
+
+Analytics and the hardening checks before go-live. No database change (still migration 0006).
+
+| Area | Requirement IDs | Where |
+| --- | --- | --- |
+| Dashboard: tenders found, relevant, submitted, won and win rate; pipeline value by stage and source (per currency); proposals on time vs late; regulatory items by score; outreach sent, simulated, replies, interested, demos. Period 30 days / 90 days / 12 months / custom | AN-01 | Analytics, `app/services/analytics_service.py`, `GET /analytics/overview|tenders|pipeline|outreach` |
+| Monday 09:00 PKT digest to Directors: last week's numbers, top new opportunities, deadlines of the next 14 days (in the app and by e-mail, once per week) | AN-02 | job `weekly_digest`, Analytics → Monday digest → Preview |
+| CSV export of 13 lists and every chart, with the list's own permission, audit entry and formula-injection protection | AN-03 | "Export CSV" on each list, "CSV" on each chart, `GET /export/{entity}.csv`, `app/services/export_service.py` |
+| Optional Metabase with a read-only database user | AN-04 | `make metabase-user`, `make metabase`, `infra/metabase-readonly.sql` |
+| Every endpoint refuses anonymous users and role-less users (automated test over all routes); file downloads need a role | NFR-03 | `backend/tests/test_route_security.py`, `app/api/v1/files.py` |
+| Restore test into a scratch database | NFR-08 | `infra/restore-check.sh` |
+| Performance check with 50,000 tenders and 20,000 contacts | NFR-09 | `backend/scripts/perf_seed.py`, `perf_check.py` |
+| Coverage gate on services | NFR-12 | `make coverage` |
+
+Results are in `docs/reports/phase-5-report.md`.
 
 ## Rules for contributors
 
