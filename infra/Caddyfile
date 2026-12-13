@@ -1,0 +1,25 @@
+# SITE_ADDRESS=deals.novulabs.net gives automatic Let's Encrypt HTTPS (NFR-01).
+# The default ":80" serves plain HTTP for a first local test only.
+{$SITE_ADDRESS::80} {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+	handle /health {
+		reverse_proxy backend:8000
+	}
+	handle {
+		reverse_proxy frontend:3000
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+	request_body {
+		max_size 30MB
+	}
+}

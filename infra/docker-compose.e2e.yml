@@ -1,0 +1,21 @@
+# End-to-end test overlay: points the AI providers (Gemini, Whisper on Groq) at the local mock server (frontend/e2e/mock-server.mjs)
+# so tests use no real AI quota and touch no outside site. Never use this in production.
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.e2e.yml --env-file .env up -d --build
+#   make e2e
+x-e2e: &e2e
+  environment:
+    GEMINI_API_KEY: e2e-mock-key
+    GEMINI_BASE_URL: http://host.docker.internal:4010/gemini/v1beta
+    GROQ_API_KEY: e2e-mock-key
+    GROQ_BASE_URL: http://host.docker.internal:4010/groq/openai/v1
+    INQUIRY_WEBHOOK_SECRET: e2e-inquiry-secret
+    # Phase 4: outreach is always simulated in e2e; nothing is e-mailed.
+    OUTREACH_SENDING_ENABLED: "false"
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+services:
+  backend: *e2e
+  worker-default: *e2e
+  worker-ai: *e2e
+  beat: *e2e
