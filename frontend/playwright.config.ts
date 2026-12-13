@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// End-to-end tests against a running stack (see README "End-to-end tests").
+// End-to-end tests. Run them with `make e2e-local` (backend/scripts/e2e_run.py) or `make e2e`:
+// both give every run a fresh database and mock server (see README "End-to-end tests").
 // E2E_BASE_URL: the app, e.g. http://localhost (docker compose + Caddy) or http://localhost:3000.
 // The mock server (fake tender portal + fake Gemini API) is started here; the stack must point
 // GEMINI_BASE_URL at it.
@@ -24,10 +25,16 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
     viewport: { width: 1440, height: 1000 },
   },
-  webServer: {
-    command: "node e2e/mock-server.mjs",
-    url: `http://127.0.0.1:${mockPort}/health`,
-    reuseExistingServer: true,
-    stdout: "pipe",
-  },
+  // The mock server is never reused: a leftover one from an earlier run answers with that run's
+  // ID, and the tests then collide with its records. backend/scripts/e2e_run.py starts a fresh
+  // mock itself (E2E_MOCK_EXTERNAL=1); otherwise Playwright starts one and fails if the port is
+  // already taken.
+  webServer: process.env.E2E_MOCK_EXTERNAL
+    ? undefined
+    : {
+        command: "node e2e/mock-server.mjs",
+        url: `http://127.0.0.1:${mockPort}/health`,
+        reuseExistingServer: false,
+        stdout: "pipe",
+      },
 });

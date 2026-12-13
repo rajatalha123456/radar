@@ -14,16 +14,20 @@ function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const qc = useQueryClient();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [totp, setTotp] = useState("");
   const [needTotp, setNeedTotp] = useState(false);
 
+  // The values are read from the form when it is sent, not kept in React state: a password
+  // manager (or a fast typist) can fill the fields before the page has hydrated, and state
+  // would then still be empty.
   const login = useMutation({
-    mutationFn: () =>
+    mutationFn: (form: FormData) =>
       api<Me>("/auth/login", {
         method: "POST",
-        body: { email, password, totp_code: needTotp ? totp : undefined },
+        body: {
+          email: String(form.get("email") ?? ""),
+          password: String(form.get("password") ?? ""),
+          totp_code: needTotp ? String(form.get("totp") ?? "") : undefined,
+        },
       }),
     onSuccess: (me) => {
       qc.setQueryData(["me"], me);
@@ -47,20 +51,21 @@ function LoginForm() {
       <CardContent>
         <form
           className="grid gap-4"
+          method="post"
           onSubmit={(e) => {
             e.preventDefault();
-            login.mutate();
+            login.mutate(new FormData(e.currentTarget));
           }}
         >
           <Field label="Email">
-            <Input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Input type="email" name="email" autoComplete="username" required />
           </Field>
           <Field label="Password">
-            <Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            <Input type="password" name="password" autoComplete="current-password" required />
           </Field>
           {needTotp ? (
             <Field label="Two-factor code" hint="Enter the 6-digit code from your authenticator app.">
-              <Input inputMode="numeric" autoComplete="one-time-code" autoFocus value={totp} onChange={(e) => setTotp(e.target.value)} />
+              <Input name="totp" inputMode="numeric" autoComplete="one-time-code" autoFocus />
             </Field>
           ) : null}
           <ErrorText error={error} />

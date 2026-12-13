@@ -50,17 +50,21 @@ test-backend: ## Backend tests with coverage
 test-frontend: ## Frontend type check and unit tests
 	cd frontend && npm run typecheck && npm test
 
-COMPOSE_E2E = docker compose -f infra/docker-compose.yml -f infra/docker-compose.e2e.yml --env-file .env
+# Own compose project (novu-e2e) with its own volumes: e2e never touches the production
+# containers or database. Each run starts from empty volumes and removes them afterwards.
+COMPOSE_E2E = docker compose -p novu-e2e -f infra/docker-compose.yml -f infra/docker-compose.e2e.yml --env-file .env
 
-e2e: ## End-to-end tests (Playwright) against the Docker stack with the mock AI and portal
+e2e: ## End-to-end tests in Docker: fresh database and mock server per run, removed afterwards
+	$(COMPOSE_E2E) down -v --remove-orphans
 	$(COMPOSE_E2E) up -d --build
 	cd frontend && E2E_BASE_URL=$${E2E_BASE_URL:-http://localhost} \
 		E2E_PORTAL_URL=$${E2E_PORTAL_URL:-http://host.docker.internal:4010/portal} \
+		E2E_RUN=$$(date +%s | tail -c 9) \
 		E2E_ADMIN_PASSWORD=$${E2E_ADMIN_PASSWORD:-$$(grep -E '^ADMIN_PASSWORD=' ../.env | cut -d= -f2-)} \
-		npx playwright test
+		npx playwright test; status=$$?; cd .. && $(COMPOSE_E2E) down -v --remove-orphans; exit $$status
 
-e2e-local: ## End-to-end tests against a stack you started by hand (README, no Docker)
-	cd frontend && E2E_BASE_URL=$${E2E_BASE_URL:-http://localhost:3000} npx playwright test
+e2e-local: ## End-to-end tests without Docker: own database, Redis, mock, API, worker and web per run
+	$(PY) scripts/e2e_run.py
 
 lint: ## ruff + mypy (backend), ESLint (frontend)
 	$(BACKEND) .venv/bin/ruff check . && .venv/bin/mypy app

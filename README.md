@@ -101,17 +101,23 @@ cd frontend && npm run typecheck && npm test && npm run lint
 ```bash
 cd frontend && npm install && npx playwright install chromium   # once
 
-# Docker stack (uses ADMIN_PASSWORD from .env)
-make e2e
+# No Docker: one command starts everything for this run and removes it afterwards
+make e2e-local            # or: cd backend && .venv/Scripts/python scripts/e2e_run.py [--keep] [--build]
 
-# No-Docker stack: start the API and worker with the mock AI, the frontend on :3000, then
-#   GEMINI_API_KEY=e2e-mock-key GEMINI_BASE_URL=http://127.0.0.1:4010/gemini/v1beta \
-#   GROQ_API_KEY=e2e-mock-key GROQ_BASE_URL=http://127.0.0.1:4010/groq/openai/v1 \
-#   INQUIRY_WEBHOOK_SECRET=e2e-inquiry-secret <uvicorn / celery commands above>
-make e2e-local
+# Docker: a separate compose project (novu-e2e) with empty volumes, removed after the run
+make e2e
 ```
 
-Settings: `E2E_INQUIRY_SECRET` (default `e2e-inquiry-secret`, must match the stack's `INQUIRY_WEBHOOK_SECRET`), `E2E_BASE_URL`, `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`, `E2E_PORTAL_URL` (where the worker reaches the mock portal; `http://host.docker.internal:4010/portal` from Docker). The HTML report is written to `frontend/e2e/.report/`.
+Every run is self-contained, so one run can never see another's data:
+
+- **a unique run ID**: the mock portal, regulator, news feed and AI answer with it, and the tests name their records with it;
+- **a fresh database**: `novu_e2e_<run>` on an embedded PostgreSQL (`.localdev/e2e-pg`, or the server in `E2E_PG_URL`), or empty Docker volumes for `make e2e`;
+- **its own Redis** (a `redis-server` or Memurai process on a free port, nothing saved to disk; `E2E_REDIS` names another binary), mock server, API, Celery worker and Next.js server, with the AI pointed at the mock, outreach simulated, no SMTP, Telegram or real AI keys, and a random admin password;
+- **cleanup**: every process is stopped, the database dropped and the files deleted, also when tests fail (`--keep` keeps them for debugging). Logs stay in `.localdev/e2e-<run>/`.
+
+`e2e-local` needs ports 8000, 3000 and 4010 free (stop the dev stack first) and a `redis-server` or Memurai binary. It builds the frontend once if there is no build (`--build` forces a new one). Playwright never reuses a mock server that is already running (`reuseExistingServer: false`); a leftover one from an earlier run caused the stale-data failures seen in Phases 3, 4 and 5.
+
+Settings for running Playwright by hand against your own stack: `E2E_INQUIRY_SECRET` (default `e2e-inquiry-secret`, must match the stack's `INQUIRY_WEBHOOK_SECRET`), `E2E_BASE_URL`, `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`, `E2E_PORTAL_URL` (where the worker reaches the mock portal; `http://host.docker.internal:4010/portal` from Docker). The HTML report is written to `frontend/e2e/.report/`.
 
 ## What Phase 0 delivers
 

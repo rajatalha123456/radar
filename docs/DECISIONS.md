@@ -2,6 +2,15 @@
 
 Every decision or assumption made while building, as required by BRD Section 1 and Section 13 (rule 11). Newest phase first. Each entry gives the decision, the reason, and the requirement it relates to.
 
+## Review fixes (2026-12-13)
+
+Fixes from management's consolidated review of Phases 3, 4 and 5. No new features.
+
+| # | Decision | Why |
+| --- | --- | --- |
+| D-159 | **Self-contained e2e runs.** `scripts/e2e_run.py` (`make e2e-local`) gives each run a unique run ID, a fresh database `novu_e2e_<run>`, its own Redis process on a free port (nothing saved; the in-memory fakeredis server was tried and cannot carry Celery's broadcasts and stalled under load), mock server, API, worker and web server, then stops them, drops the database and deletes the files, also on failure. Only variables from `.env.example` reach the run, so no real key or mailbox password can. `make e2e` uses its own compose project `novu-e2e` with empty volumes, removed afterwards, so it never touches the production project `novu`. Playwright no longer reuses a running mock server (`reuseExistingServer: false`, or none at all when the runner owns the mock). | The same flake in Phases 3, 4 and 5: a mock left running from an earlier run answered with that run's ID, so new records collided with old ones in a shared database. |
+| D-160 | The login form reads the e-mail and password from the form when it is sent, not from React state. | Found by the fresh-server e2e runs: a field filled before the page had hydrated (a fast password manager, or the test) sent an empty password and was refused. |
+
 ## Phase 5: Analytics and hardening (2026-12-13)
 
 Built at management's request before the Phase 3 and Phase 4 reviews; those reviews, and their open questions, are still pending. No schema change in this phase (the database stays at migration 0006).

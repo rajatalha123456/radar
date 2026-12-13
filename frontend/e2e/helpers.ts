@@ -36,7 +36,7 @@ export async function apiAs(role: Role, baseURL: string): Promise<APIRequestCont
 }
 
 export async function login(page: Page, role: Role): Promise<void> {
-  await page.goto("/login");
+  await page.goto("/login", { waitUntil: "networkidle" }); // hydrated, so the click is handled by the app
   await page.getByLabel("Email").fill(emailFor(role));
   await page.getByLabel("Password").fill(passwordFor(role));
   await page.getByRole("button", { name: /log in|sign in/i }).click();
