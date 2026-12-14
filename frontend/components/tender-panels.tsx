@@ -9,7 +9,7 @@ import { AIBadge, ScoreBadge } from "@/components/tender-badges";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Empty, ErrorText, Loading } from "@/components/ui/feedback";
+import { AIProblemNote, Empty, ErrorText, Loading } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import {
@@ -69,16 +69,14 @@ export function ScorePanel({ tender, onChange, canWrite }: Props & { canWrite: b
           <div>
             <p className="mb-1 text-xs font-medium text-muted-foreground">Matched knowledge-base entries</p>
             <div className="flex flex-wrap gap-1">
-              {d.matched_capabilities.map((c) => {
-                const id = c.split(":")[1];
-                return (
-                  <Link key={c} href={`/kb/${id}`}>
-                    <Badge variant="outline" className="font-mono hover:bg-muted">
-                      {c}
-                    </Badge>
-                  </Link>
-                );
-              })}
+              {/* One badge per knowledge-base item, named by its title; the AI cites chunks (kb:<item>:<n>). */}
+              {[...new Set(d.matched_capabilities.map((c) => c.split(":")[1] ?? c))].map((id) => (
+                <Link key={id} href={`/kb/${id}`}>
+                  <Badge variant="outline" className="hover:bg-muted">
+                    {tender.kb_titles?.[id] ?? "Deleted knowledge-base entry"}
+                  </Badge>
+                </Link>
+              ))}
             </div>
           </div>
         ) : null}
@@ -175,6 +173,7 @@ export function GoNoGoPanel({
       </CardHeader>
       <CardContent className="grid gap-4 text-sm">
         <ErrorText error={assess.error} />
+        {status !== "done" ? <AIProblemNote status={status} error={tender.ai_error} /> : null}
         {status === "done" && g.suggestion ? (
           <div className="grid gap-3">
             <div className="flex items-center gap-2">

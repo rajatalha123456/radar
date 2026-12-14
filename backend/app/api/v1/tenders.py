@@ -15,6 +15,7 @@ from app.core.errors import AppError, Forbidden, NotFound
 from app.core.permissions import Area, Level, has_permission
 from app.models.accounts import Account
 from app.models.core import Source, StoredFile, User
+from app.models.kb import KBItem
 from app.models.tenders import (
     STAGES,
     Tender,
@@ -104,7 +105,27 @@ def _detail(db: DB, tender: Tender) -> TenderOut:
         out.owner_name = owner.name
     award = db.scalar(select(TenderAward).where(TenderAward.tender_id == tender.id))
     out.award = AwardOut.model_validate(award) if award else None
+    out.kb_titles = _kb_titles(db, tender)
     return out
+
+
+def _kb_titles(db: DB, tender: Tender) -> dict[str, str]:
+    """Titles of the knowledge-base items the score cites ("kb:<item>:<chunk>"), so the page
+    names them instead of showing raw ids. Deleted items are left out."""
+    ids: set[uuid.UUID] = set()
+    for ref in (tender.score_details or {}).get("matched_capabilities") or []:
+        parts = str(ref).split(":")
+        if len(parts) >= 2:
+            try:
+                ids.add(uuid.UUID(parts[1]))
+            except ValueError:
+                continue
+    if not ids:
+        return {}
+    rows = db.execute(
+        select(KBItem.id, KBItem.title).where(KBItem.id.in_(ids), KBItem.deleted_at.is_(None))
+    )
+    return {str(item_id): title for item_id, title in rows}
 
 
 @router.get("", response_model=Page[TenderListOut])

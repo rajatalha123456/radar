@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Mail, Pencil, Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ContactForm } from "@/components/contact-form";
 import { AccountTypeSelect, SectorBadges, SectorPicker } from "@/components/sector-picker";
@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { Empty, ErrorText, Loading, PageHeader } from "@/components/ui/feedback";
+import { AIProblemNote, Empty, ErrorText, Loading, PageHeader } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import {
   type AccountDetail,
@@ -304,6 +304,12 @@ function Timeline({ items }: { items: TimelineItem[] }) {
   );
 }
 
+// A suggestion or an AI failure stored after "Suggest" was pressed (5 s of clock difference allowed).
+function nbaAnswered(a: AccountDetail | undefined, askedAt: number): boolean {
+  const newer = (at: string | null | undefined) => !!at && new Date(at).getTime() >= askedAt - 5_000;
+  return !!a && (newer(a.next_best_action_at) || newer(a.next_best_action_problem?.at));
+}
+
 export default function AccountPage() {
   const { id } = useParams<{ id: string }>();
   const qc = useQueryClient();
@@ -311,13 +317,19 @@ export default function AccountPage() {
   const people = usePeople();
   const canWrite = can(me, "accounts", "W");
   const [dialog, setDialog] = useState<"edit" | "contact" | "opportunity" | "task" | null>(null);
-  const [waitingNba, setWaitingNba] = useState(false);
+  // When "Suggest" was pressed; the card waits until a newer suggestion or AI failure appears.
+  const [nbaAskedAt, setNbaAskedAt] = useState<number | null>(null);
+  const [nbaTimedOut, setNbaTimedOut] = useState(false);
 
   const account = useQuery({
     queryKey: ["accounts", "item", id],
     queryFn: () => api<AccountDetail>(`/accounts/${id}`),
-    refetchInterval: waitingNba ? 2000 : false,
+    refetchInterval: (q) =>
+      nbaAskedAt !== null && !nbaTimedOut && !nbaAnswered(q.state.data, nbaAskedAt) ? 2000 : false,
   });
+  const nbaDone = nbaAskedAt === null || nbaAnswered(account.data, nbaAskedAt);
+  const waitingNba = !nbaDone && !nbaTimedOut;
+  const nbaSlow = !nbaDone && nbaTimedOut;
   const timeline = useQuery({ queryKey: ["accounts", "timeline", id], queryFn: () => api<TimelineItem[]>(`/accounts/${id}/timeline`) });
   const contacts = useQuery({ queryKey: ["accounts", "contacts", id], queryFn: () => api<Contact[]>(`/accounts/${id}/contacts`) });
   const opps = useQuery({ queryKey: ["accounts", "opps", id], queryFn: () => api<Opportunity[]>(`/accounts/${id}/opportunities`) });
@@ -331,10 +343,15 @@ export default function AccountPage() {
   const nba = useMutation({
     mutationFn: () => api(`/accounts/${id}/next-best-action`, { method: "POST" }),
     onSuccess: () => {
-      setWaitingNba(true);
-      setTimeout(() => setWaitingNba(false), 30_000);
+      setNbaTimedOut(false);
+      setNbaAskedAt(Date.now());
     },
   });
+  useEffect(() => {
+    if (nbaDone || nbaTimedOut || nbaAskedAt === null) return;
+    const timer = setTimeout(() => setNbaTimedOut(true), Math.max(0, nbaAskedAt + 60_000 - Date.now()));
+    return () => clearTimeout(timer);
+  }, [nbaAskedAt, nbaDone, nbaTimedOut]);
 
   const checkSite = useMutation({
     mutationFn: () => api(`/accounts/${id}/website-check`, { method: "POST" }),
@@ -434,6 +451,14 @@ export default function AccountPage() {
             <CardContent className="grid gap-2 text-sm">
               <ErrorText error={nba.error} />
               {waitingNba ? <Loading label="Asking the AI…" /> : null}
+              {!waitingNba && a.next_best_action_problem ? (
+                <AIProblemNote status={a.next_best_action_problem.status} error={a.next_best_action_problem.error} />
+              ) : null}
+              {!waitingNba && nbaSlow && !a.next_best_action_problem ? (
+                <p className="text-sm text-muted-foreground">
+                  No answer from the AI yet. It may still arrive: refresh the page in a minute.
+                </p>
+              ) : null}
               {a.next_best_action ? (
                 <>
                   <p className="font-medium" dir="auto">

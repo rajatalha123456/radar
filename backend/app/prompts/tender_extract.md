@@ -1,6 +1,6 @@
 ---
 task: tender_extract
-version: "2"
+version: "3"
 purpose: fast
 temperature: 0.1
 ---
@@ -15,6 +15,10 @@ Rules:
   YYYY-MM-DDTHH:MM in Pakistan time (24-hour clock). If only a date is given, use T23:59 for
   closing and leave the opening time as T00:00 only when the text gives no time.
 - Amounts: numbers only (no commas, no "Rs."). currency is PKR unless the text says USD.
+- bid_security and tender_fee are fixed amounts only. When the bid security is a percentage
+  or a rule instead of an amount (for example "2% of bid amount" or "as per bidding
+  documents"), set bid_security to null and copy that wording into bid_security_note.
+  Never put a percentage into an amount field.
 - sector: the sector of the work or of the procuring agency, as one slug from the sector list
   in the message (for example a hospital's IT tender is the hospital's sector). Use null if
   none fits.

@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { Empty, ErrorText, Loading, PageHeader } from "@/components/ui/feedback";
+import { AIProblemNote, Empty, ErrorText, Loading, PageHeader } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { type Account, personName } from "@/lib/accounts";
@@ -252,7 +252,7 @@ export default function RegulatoryItemPage() {
               <CardTitle className="flex items-center gap-2">
                 Summary <AIBadge show={ai("summary")} /> <AIStatusBadge status={r.ai_status} />
               </CardTitle>
-              {r.ai_error ? <CardDescription className="text-destructive">{r.ai_error}</CardDescription> : null}
+              <AIProblemNote status={r.ai_status} error={r.ai_error} className="text-sm text-destructive" />
             </CardHeader>
             <CardContent className="grid gap-3 text-sm">
               {r.summary ? (

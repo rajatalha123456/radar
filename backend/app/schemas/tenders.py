@@ -131,6 +131,7 @@ class TenderOut(TenderListOut):
     opening_at: datetime | None
     tender_fee: Decimal | None
     bid_security: Decimal | None
+    bid_security_note: str | None
     currency: str
     method: str | None
     location: str | None
@@ -158,6 +159,8 @@ class TenderOut(TenderListOut):
     owner_name: str | None = None
     # How each sector tag was made: ai / keyword / user (SEC-04).
     sector_tags: list[dict[str, str]] = Field(default_factory=list)
+    # Titles of the knowledge-base items cited in score_details, by item id.
+    kb_titles: dict[str, str] = Field(default_factory=dict)
     award: "AwardOut | None" = None
 
 
@@ -194,6 +197,7 @@ class TenderUpdate(BaseModel):
     opening_at: datetime | None = None
     tender_fee: Decimal | None = Field(default=None, ge=0)
     bid_security: Decimal | None = Field(default=None, ge=0)
+    bid_security_note: str | None = Field(default=None, max_length=300)
     currency: Literal["PKR", "USD"] | None = None
     method: str | None = Field(default=None, max_length=200)
     location: str | None = Field(default=None, max_length=300)

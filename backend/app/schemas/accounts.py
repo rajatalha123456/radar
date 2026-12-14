@@ -63,11 +63,19 @@ class NextBestAction(BaseModel):
     confidence: float | None = None
 
 
+class NextBestActionProblem(BaseModel):
+    status: str
+    error: str | None = None
+    at: datetime
+
+
 class AccountDetailOut(AccountOut):
     notes: str | None = None
     parent_account_id: uuid.UUID | None = None
     next_best_action: NextBestAction | None = None
     next_best_action_at: datetime | None = None
+    # The latest failed or waiting suggestion run, newer than the stored suggestion (AM-08).
+    next_best_action_problem: NextBestActionProblem | None = None
     signals: list[SignalOut] = []
     website_check: dict[str, Any] | None = None
     website_checked_at: datetime | None = None

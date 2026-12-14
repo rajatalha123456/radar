@@ -203,7 +203,8 @@ def apply_extract(tender: Tender, out: dict[str, Any]) -> list[str]:
         "closing_at": _parse_dt(out.get("closing_datetime")),
         "opening_at": _parse_dt(out.get("bid_opening_datetime")),
         "tender_fee": _decimal(out.get("tender_fee")),
-        "bid_security": _decimal(out.get("bid_security")),
+        "bid_security": _bid_security_amount(out),
+        "bid_security_note": (out.get("bid_security_note") or "").strip()[:300] or None,
         "currency": out.get("currency"),
         "method": out.get("procurement_method"),
         "location": out.get("location"),
@@ -224,6 +225,13 @@ def apply_extract(tender: Tender, out: dict[str, Any]) -> list[str]:
             setattr(tender, key, value)
             ai_set.append(key)
     return ai_set
+
+
+def _bid_security_amount(out: dict[str, Any]) -> Decimal | None:
+    """The amount, unless the security is a percentage: then the note carries it (TR-04)."""
+    if "%" in (out.get("bid_security_note") or ""):
+        return None
+    return _decimal(out.get("bid_security"))
 
 
 def _decimal(value: Any) -> Decimal | None:

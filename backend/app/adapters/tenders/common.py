@@ -108,7 +108,8 @@ def parse_datetime_text(value: str | None) -> datetime | None:
 
 def parse_amount(value: str | None) -> Decimal | None:
     text = clean(value)
-    if not text:
+    if not text or "%" in text:
+        # A percentage ("2% of bid value") is not an amount; see percentage_note().
         return None
     m = re.search(r"\d[\d,]*(?:\.\d+)?", text)
     if not m:
@@ -117,6 +118,12 @@ def parse_amount(value: str | None) -> Decimal | None:
         return Decimal(m.group(0).replace(",", ""))
     except InvalidOperation:
         return None
+
+
+def percentage_note(value: str | None) -> str | None:
+    """The wording of an amount field given as a percentage ("2% of bid value"), else None."""
+    text = clean(value)
+    return text[:300] if text and "%" in text else None
 
 
 def html(content: bytes | str) -> LexborHTMLParser:

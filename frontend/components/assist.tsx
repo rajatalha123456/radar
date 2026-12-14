@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ErrorText } from "@/components/ui/feedback";
+import { AIProblemNote, ErrorText } from "@/components/ui/feedback";
 import { Textarea } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { aiStepLabel, type Brief } from "@/lib/assist";
@@ -20,7 +20,7 @@ export function BriefView({ brief, status, error }: { brief: Brief | null; statu
         <span className="font-medium">Research brief</span>
         <Badge variant={step.variant}>{step.label}</Badge>
       </div>
-      {error ? <p className="text-xs text-muted-foreground">{error}</p> : null}
+      <AIProblemNote status={status} error={error} className="text-xs text-muted-foreground" />
       {brief ? (
         <>
           <p dir="auto">{brief.company_summary}</p>

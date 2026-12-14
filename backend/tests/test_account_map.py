@@ -12,6 +12,7 @@ import pytest
 import respx
 from sqlalchemy import func, select
 
+from app.ai.providers import ProviderUnavailable
 from app.models.accounts import Account, Contact, Interaction, Opportunity, Signal, Task
 from app.models.core import Notification, Source
 from app.models.mail import Mailbox
@@ -322,6 +323,37 @@ def test_next_best_action(as_role, db, fake_providers) -> None:
     assert "Farah Naz" not in prompt  # contact names are redacted before the AI call
     blocked = client.post(f"/api/v1/accounts/{secret.id}/next-best-action")
     assert blocked.status_code == 409
+
+
+def test_next_best_action_reports_ai_failure(as_role, db, fake_providers) -> None:
+    """Pilot bug: when every provider failed, the card only said "No suggestion yet"."""
+    client, _ = as_role("bd_executive")
+    acc = account_service.find_or_create(db, "Bank Iota", type_slug="bank")
+    db.commit()
+    fake_providers["gemini"].responses = [ProviderUnavailable("503")] * 3
+    fake_providers["groq"].responses = [ProviderUnavailable("503")] * 3
+    assert client.post(f"/api/v1/accounts/{acc.id}/next-best-action").status_code == 202
+    detail = client.get(f"/api/v1/accounts/{acc.id}").json()
+    assert detail["next_best_action"] is None
+    problem = detail["next_best_action_problem"]
+    assert problem["status"] == "waiting_quota"
+    assert problem["error"].startswith("Re-queued until ")
+    # A later suggestion hides the old failure.
+    fake_providers["gemini"].responses = [
+        json.dumps(
+            {
+                "action": "Call the CTO",
+                "reason": "New tender.",
+                "channel": "call",
+                "due_in_days": 1,
+                "confidence": 0.6,
+            }
+        )
+    ]
+    client.post(f"/api/v1/accounts/{acc.id}/next-best-action")
+    detail = client.get(f"/api/v1/accounts/{acc.id}").json()
+    assert detail["next_best_action"]["action"] == "Call the CTO"
+    assert detail["next_best_action_problem"] is None
 
 
 # ------------------------------------------------------------------ mailbox logging (AM-09)

@@ -51,6 +51,8 @@ export type AccountDetail = Account & {
   parent_account_id: string | null;
   next_best_action: NextBestAction | null;
   next_best_action_at: string | null;
+  /** The latest failed or waiting suggestion run, newer than the stored suggestion (AM-08). */
+  next_best_action_problem: { status: string; error: string | null; at: string } | null;
   signals: Signal[];
   tenders: TenderListItem[];
   website_check: WebsiteCheck | null;

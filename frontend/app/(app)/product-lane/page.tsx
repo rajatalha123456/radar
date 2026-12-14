@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { Empty, ErrorText, Loading, PageHeader } from "@/components/ui/feedback";
+import { AIProblemNote, Empty, ErrorText, Loading, PageHeader } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { api, type Page } from "@/lib/api";
@@ -696,7 +696,7 @@ function MessagesTab({ direction, canWrite }: { direction: "in" | "out"; canWrit
                       ) : null}
                       {m.category_set_by ? <span className="text-xs text-muted-foreground">by {m.category_set_by === "ai" ? "AI" : "a person"}</span> : null}
                       {m.ai_status === "pending" ? <Badge variant="ai">Classifying…</Badge> : null}
-                      {m.ai_error ? <span className="text-xs text-muted-foreground">{m.ai_error}</span> : null}
+                      <AIProblemNote status={m.ai_status} error={m.ai_error} className="text-xs text-muted-foreground" />
                       {m.opportunity_id ? (
                         <Button asChild size="sm" variant="outline">
                           <Link href={oppLink(m)}>

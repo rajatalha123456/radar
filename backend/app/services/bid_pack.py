@@ -66,7 +66,9 @@ def build_docx(db: Session, tender: Tender) -> bytes:
         ("Procurement method", tender.method),
         (
             "Bid security",
-            f"{tender.currency} {tender.bid_security}" if tender.bid_security else None,
+            f"{tender.currency} {tender.bid_security}"
+            if tender.bid_security
+            else tender.bid_security_note,
         ),
         ("Tender fee", f"{tender.currency} {tender.tender_fee}" if tender.tender_fee else None),
         ("Source", tender.url),

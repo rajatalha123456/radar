@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { Empty, ErrorText, Loading, PageHeader } from "@/components/ui/feedback";
+import { AIProblemNote, Empty, ErrorText, Loading, PageHeader } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { api, type Page } from "@/lib/api";
 import { useMe } from "@/lib/auth";
@@ -244,7 +244,7 @@ function SignalPanel({ id }: { id: string }) {
         <dt className="text-muted-foreground">Opening line</dt>
         <dd dir="auto">{s.opening_line ?? "—"}</dd>
       </dl>
-      {s.ai_error ? <p className="text-sm text-destructive">{s.ai_error}</p> : null}
+      <AIProblemNote status={s.ai_status} error={s.ai_error} className="text-sm text-destructive" />
       <details className="text-sm">
         <summary className="cursor-pointer text-muted-foreground">Source text</summary>
         <p className="mt-2 whitespace-pre-wrap" dir="auto">

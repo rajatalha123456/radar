@@ -152,6 +152,7 @@ def get_account(account_id: uuid.UUID, _: Reader, db: DB) -> AccountDetailOut:
             "parent_account_id": account.parent_account_id,
             "next_best_action": NextBestAction(**nba) if nba and nba.get("action") else None,
             "next_best_action_at": account.next_best_action_at,
+            "next_best_action_problem": account_ai.last_problem(db, account),
             "signals": [SignalOut.model_validate(s) for s in signals],
             "website_check": account.website_check,
             "website_checked_at": account.website_checked_at,

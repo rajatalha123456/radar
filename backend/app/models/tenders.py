@@ -72,6 +72,8 @@ class Tender(MainEntityMixin, Base):
     opening_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     tender_fee: Mapped[Decimal | None] = mapped_column(Numeric(16, 2))
     bid_security: Mapped[Decimal | None] = mapped_column(Numeric(16, 2))
+    # A bid security given as a percentage or rule, e.g. "2% of bid amount" (no fixed amount).
+    bid_security_note: Mapped[str | None] = mapped_column(String(300))
     currency: Mapped[str] = mapped_column(String(3), default="PKR", server_default="PKR")
     method: Mapped[str | None] = mapped_column(String(200))
     location: Mapped[str | None] = mapped_column(String(300))

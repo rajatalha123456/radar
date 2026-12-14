@@ -13,7 +13,7 @@ import respx
 
 from app.adapters.base import USER_AGENT, RawDocument, load_adapters
 from app.adapters.http import Fetcher, FetchError, RobotsDisallowed
-from app.adapters.tenders.common import PKT, parse_amount, parse_datetime_text
+from app.adapters.tenders.common import PKT, parse_amount, parse_datetime_text, percentage_note
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PPRA = "https://epms.ppra.gov.pk"
@@ -263,3 +263,11 @@ def test_pinned_certificate_mismatch_is_refused(monkeypatch) -> None:
     with pytest.raises(FetchError, match="does not match"):
         asyncio.run(f.get("https://pinned.test/x", cache=False))
     assert sent == []
+
+
+def test_percentage_is_not_an_amount() -> None:
+    """Pilot bug: a bid security of "2% of bid value" was read as PKR 2."""
+    assert parse_amount("2% of bid value") is None
+    assert percentage_note("  2% of bid value ") == "2% of bid value"
+    assert parse_amount("Rs. 50,000/-") == Decimal("50000")
+    assert percentage_note("Rs. 50,000/-") is None

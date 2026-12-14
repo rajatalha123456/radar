@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { ErrorText, Loading } from "@/components/ui/feedback";
+import { AIProblemNote, ErrorText, Loading } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { useMe } from "@/lib/auth";
@@ -45,6 +45,7 @@ function EditForm({ tender, onDone }: { tender: Tender; onDone: (t: Tender) => v
     opening_at: toPktLocal(tender.opening_at),
     tender_fee: tender.tender_fee ?? "",
     bid_security: tender.bid_security ?? "",
+    bid_security_note: tender.bid_security_note ?? "",
     method: tender.method ?? "",
     location: tender.location ?? "",
     eligibility: tender.eligibility.join("\n"),
@@ -64,6 +65,7 @@ function EditForm({ tender, onDone }: { tender: Tender; onDone: (t: Tender) => v
         opening_at: pktLocalToIso(v.opening_at) ?? null,
         tender_fee: v.tender_fee === "" ? null : v.tender_fee,
         bid_security: v.bid_security === "" ? null : v.bid_security,
+        bid_security_note: v.bid_security_note || null,
         method: v.method || null,
         location: v.location || null,
         eligibility: lines(v.eligibility),
@@ -79,6 +81,7 @@ function EditForm({ tender, onDone }: { tender: Tender; onDone: (t: Tender) => v
         opening_at: tender.opening_at ? pktLocalToIso(toPktLocal(tender.opening_at)) : null,
         tender_fee: tender.tender_fee,
         bid_security: tender.bid_security,
+        bid_security_note: tender.bid_security_note,
         method: tender.method,
         location: tender.location,
         eligibility: tender.eligibility,
@@ -127,6 +130,9 @@ function EditForm({ tender, onDone }: { tender: Tender; onDone: (t: Tender) => v
         </Field>
         <Field label={`Bid security (${tender.currency})`}>
           <Input type="number" min={0} step="0.01" value={v.bid_security} onChange={(e) => set({ bid_security: e.target.value })} />
+        </Field>
+        <Field label="Bid security note (when it is a percentage or rule, not an amount)">
+          <Input value={v.bid_security_note} maxLength={300} onChange={(e) => set({ bid_security_note: e.target.value })} />
         </Field>
         <Field label="Procurement method">
           <Input value={v.method} onChange={(e) => set({ method: e.target.value })} />
@@ -274,7 +280,7 @@ export default function TenderPage() {
           {t.source_name ? <Badge variant="outline">{t.source_name}</Badge> : <Badge variant="outline">{humanize(t.origin)}</Badge>}
           <span className="text-muted-foreground">Owner: {t.owner_name ?? "unassigned"}</span>
         </div>
-        {t.ai_error && t.ai_status !== "done" ? <p className="text-sm text-warning">AI: {t.ai_error}</p> : null}
+        {t.ai_status !== "done" ? <AIProblemNote status={t.ai_status} error={t.ai_error} className="text-sm text-warning" /> : null}
         <div className="flex flex-wrap gap-2">
           {t.url ? (
             <Button size="sm" variant="outline" asChild>
@@ -337,8 +343,11 @@ export default function TenderPage() {
                 <Row label="Tender fee" ai={ai("tender_fee")}>
                   {formatMoney(t.tender_fee, t.currency)}
                 </Row>
-                <Row label="Bid security" ai={ai("bid_security")}>
-                  {formatMoney(t.bid_security, t.currency)}
+                <Row label="Bid security" ai={ai("bid_security") || ai("bid_security_note")}>
+                  {t.bid_security !== null ? formatMoney(t.bid_security, t.currency) : (t.bid_security_note ?? "—")}
+                  {t.bid_security !== null && t.bid_security_note ? (
+                    <div className="text-xs text-muted-foreground">{t.bid_security_note}</div>
+                  ) : null}
                 </Row>
                 <Row label="Method" ai={ai("method")}>
                   {t.method ?? "—"}

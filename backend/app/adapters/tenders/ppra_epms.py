@@ -19,6 +19,7 @@ from app.adapters.tenders.common import (
     parse_date,
     parse_datetime_text,
     parse_time,
+    percentage_note,
     pkt_datetime,
 )
 
@@ -167,6 +168,7 @@ class PpraEpmsAdapter(BaseAdapter):
             "closing_at": closing,
             "opening_at": opening,
             "bid_security": parse_amount(labels.get("Bid Security")),
+            "bid_security_note": percentage_note(labels.get("Bid Security")),
             "tender_fee": parse_amount(labels.get("Tender Document Cost")),
             "method": " / ".join(
                 v for v in (labels.get("Procurement Procedure"), labels.get("Method")) if v

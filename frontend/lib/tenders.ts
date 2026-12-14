@@ -66,6 +66,9 @@ export type Tender = TenderListItem & {
   opening_at: string | null;
   tender_fee: string | null;
   bid_security: string | null;
+  bid_security_note: string | null;
+  /** Titles of the knowledge-base items cited in score_details, by item id. */
+  kb_titles: Record<string, string>;
   currency: string;
   method: string | null;
   location: string | null;

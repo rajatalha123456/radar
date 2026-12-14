@@ -1,6 +1,41 @@
 import { AlertCircle, Loader2 } from "lucide-react";
 
+import { aiProblem } from "@/lib/ai-status";
 import { ApiError } from "@/lib/api";
+
+/** Clear on-screen message when an AI step failed or waits for quota. Renders nothing otherwise. */
+export function AIProblemNote({
+  status,
+  error,
+  className = "text-sm text-muted-foreground",
+}: {
+  status: string | null | undefined;
+  error?: string | null;
+  /** Style for a non-AI message (for example "Add call notes first") shown as plain text. */
+  className?: string;
+}) {
+  const p = aiProblem(status, error);
+  if (!p) return error ? <p className={className}>{error}</p> : null;
+  const showRaw = error && p.detail !== error;
+  return (
+    <div
+      role="status"
+      className={`flex items-start gap-2 rounded-md border p-2 text-sm ${p.tone === "warning" ? "border-warning/40 text-warning" : "border-destructive/40 text-destructive"}`}
+    >
+      <AlertCircle className="mt-0.5 size-4 shrink-0" />
+      <div>
+        <p className="font-medium">{p.title}</p>
+        <p className="text-muted-foreground">{p.detail}</p>
+        {showRaw ? (
+          <details className="text-xs text-muted-foreground">
+            <summary className="cursor-pointer">Technical detail</summary>
+            <p className="break-all">{error}</p>
+          </details>
+        ) : null}
+      </div>
+    </div>
+  );
+}
 
 export function ErrorText({ error }: { error: unknown }) {
   if (!error) return null;

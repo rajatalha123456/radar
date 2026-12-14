@@ -1,5 +1,6 @@
 "use client";
 
+import { aiProblem } from "@/lib/ai-status";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Clock, Download, FileText, Mic, Plus, Send, Sparkles, Undo2 } from "lucide-react";
 import Link from "next/link";
@@ -11,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { Empty, ErrorText, Loading, PageHeader } from "@/components/ui/feedback";
+import { AIProblemNote, Empty, ErrorText, Loading, PageHeader } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { oppStageLabel } from "@/lib/accounts";
@@ -207,7 +208,7 @@ function MeetingItem({ m, canWrite, confidential, refresh }: { m: Meeting; canWr
         ) : null}
       </div>
       <ErrorText error={held.error ?? upload.error ?? notes.error} />
-      {m.ai_error ? <p className="text-xs text-muted-foreground">{m.ai_error}</p> : null}
+      <AIProblemNote status={aiProblem(m.notes_status) ? m.notes_status : m.transcript_status} error={m.ai_error} className="text-xs text-muted-foreground" />
       {showTranscript && m.transcript ? (
         <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 text-xs" dir="auto" data-testid="transcript">
           {m.transcript}
@@ -526,7 +527,7 @@ function ProposalCard({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
             </span>
           ) : null}
         </div>
-        {current?.ai_error ? <p className="text-xs text-muted-foreground">{current.ai_error}</p> : null}
+        <AIProblemNote status={current?.ai_status} error={current?.ai_error} className="text-xs text-muted-foreground" />
         <ErrorText error={error} />
         <div className="flex flex-wrap gap-2">
           {can.submit ? (

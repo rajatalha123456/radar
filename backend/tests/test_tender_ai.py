@@ -133,6 +133,38 @@ def test_full_pipeline_extracts_scores_cites_and_alerts(
     assert tasks == {"tender_filter", "tender_extract", "tender_score"}
 
 
+def test_percentage_bid_security_is_kept_as_a_note(db, fake_providers) -> None:
+    """Pilot bug: "2% of bid amount" was stored as an amount of 2 (TR-04)."""
+    tender = make_tender(db)
+    extract = {**EXTRACT, "bid_security": 2, "bid_security_note": "2% of bid amount"}
+    script(fake_providers, FILTER_YES, extract, score_reply("kb:none:0"))
+    assert tender_ai.process_tender(db, tender.id) == "done"
+    db.refresh(tender)
+    assert tender.bid_security is None
+    assert tender.bid_security_note == "2% of bid amount"
+    assert "bid_security_note" in tender.ai_fields and "bid_security" not in tender.ai_fields
+    extract_call = next(
+        c for c in fake_providers["gemini"].calls if "You extract structured fields" in c["system"]
+    )
+    assert "Never put a percentage into an amount field" in extract_call["system"]
+
+
+def test_tender_detail_names_cited_knowledge_base_items(as_role, db, fake_providers) -> None:
+    """Pilot bug: the page showed raw ids like kb:<uuid>:0 instead of the item titles."""
+    client, _ = as_role("bd_executive")
+    item = kb_service.create_item(db, AML_KB, None)
+    gone = kb_service.create_item(db, {**AML_KB, "title": "Deleted capability"}, None)
+    tender = make_tender(db)
+    reply = score_reply(f"kb:{item.id}:0")
+    reply["matched_capabilities"] = [f"kb:{item.id}:0", f"kb:{item.id}:1", f"kb:{gone.id}:0"]
+    script(fake_providers, FILTER_YES, EXTRACT, reply)
+    assert tender_ai.process_tender(db, tender.id) == "done"
+    gone.deleted_at = datetime.now(PKT)
+    db.commit()
+    detail = client.get(f"/api/v1/tenders/{tender.id}").json()
+    assert detail["kb_titles"] == {str(item.id): "AML transaction monitoring"}
+
+
 def test_sector_owners_receive_alerts(db, fake_providers, make_user) -> None:
     owner = make_user("bd_executive", email="banking.owner@novulabs.net")
     other = make_user("director")

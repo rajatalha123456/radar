@@ -47,6 +47,11 @@ class TenderExtractOutput(_Strict):
     )
     tender_fee: float | None = Field(default=None, ge=0)
     bid_security: float | None = Field(default=None, ge=0)
+    bid_security_note: str | None = Field(
+        default=None,
+        max_length=300,
+        description="Wording when the bid security is a percentage or rule, not a fixed amount",
+    )
     currency: Literal["PKR", "USD"] | None = None
     procurement_method: str | None = Field(default=None, max_length=200)
     eligibility_criteria: list[str] = Field(default_factory=list, max_length=40)

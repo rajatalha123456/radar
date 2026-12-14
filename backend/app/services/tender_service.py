@@ -51,6 +51,7 @@ TENDER_FIELDS = (
     "opening_at",
     "tender_fee",
     "bid_security",
+    "bid_security_note",
     "currency",
     "method",
     "location",
@@ -60,7 +61,14 @@ TENDER_FIELDS = (
     "description",
 )
 # Changes to these on a tracked tender are corrigenda (TR-11).
-CORRIGENDUM_FIELDS = ("closing_at", "opening_at", "title", "bid_security", "tender_fee")
+CORRIGENDUM_FIELDS = (
+    "closing_at",
+    "opening_at",
+    "title",
+    "bid_security",
+    "bid_security_note",
+    "tender_fee",
+)
 
 
 def _enqueue_ai_default(tender_id: uuid.UUID) -> None:

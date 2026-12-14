@@ -16,9 +16,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.llm_service import AIUnavailable, LLMService, QuotaExhausted
+from app.ai.rate_limiter import next_quota_reset
 from app.core.db import utcnow
 from app.core.errors import AppError
 from app.models.accounts import Account, Opportunity
+from app.models.core import AIResult
 from app.services import account_service, contact_service, tender_service
 
 HISTORY_ITEMS = 25
@@ -112,6 +114,31 @@ def suggest(db: Session, account_id: uuid.UUID, llm: LLMService | None = None) -
     return run.output
 
 
+def last_problem(db: Session, account: Account) -> dict[str, Any] | None:
+    """The latest suggestion run that failed or waits for quota, if it is newer than the stored
+    suggestion, so the account page can say why no suggestion came (AM-08)."""
+    row = db.scalar(
+        select(AIResult)
+        .where(
+            AIResult.task_id == "next_best_action",
+            AIResult.entity_type == "account",
+            AIResult.entity_id == account.id,
+        )
+        .order_by(AIResult.created_at.desc())
+        .limit(1)
+    )
+    if row is None or row.status == "ok":
+        return None
+    if account.next_best_action_at and row.created_at <= account.next_best_action_at:
+        return None
+    error = row.error or ""
+    if row.status == "waiting_quota":
+        # The worker re-queues the job for after the daily quota reset (Section 7, rule 3).
+        until = next_quota_reset(row.created_at).isoformat()
+        error = f"Re-queued until {until}. " + error
+    return {"status": row.status, "error": error.strip() or None, "at": row.created_at}
+
+
 def stored(account: Account) -> dict[str, Any] | None:
     if not account.next_best_action:
         return None
@@ -122,4 +149,4 @@ def stored(account: Account) -> dict[str, Any] | None:
     return data if isinstance(data, dict) else None
 
 
-__all__ = ["AIUnavailable", "stored", "suggest"]
+__all__ = ["AIUnavailable", "last_problem", "stored", "suggest"]

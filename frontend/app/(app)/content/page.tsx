@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { Empty, ErrorText, Loading, PageHeader } from "@/components/ui/feedback";
+import { AIProblemNote, Empty, ErrorText, Loading, PageHeader } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { api, type Page } from "@/lib/api";
 import { useMe } from "@/lib/auth";
@@ -133,7 +133,7 @@ function ItemEditor({ item, canWrite, canApprove, onChanged }: { item: ContentIt
         {item.ai_status === "pending" ? <Badge variant="ai">AI is writing…</Badge> : null}
       </div>
       {item.brief ? <p className="text-sm text-muted-foreground" dir="auto">Angle: {item.brief}</p> : null}
-      {item.ai_error ? <p className="text-sm text-warning">{item.ai_error}</p> : null}
+      <AIProblemNote status={item.ai_status} error={item.ai_error} className="text-sm text-warning" />
       <Textarea
         rows={12}
         value={body}
