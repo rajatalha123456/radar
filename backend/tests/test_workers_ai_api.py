@@ -91,7 +91,7 @@ def test_ai_admin_run_usage_and_limits(as_role, client, fake_providers) -> None:
     usage = client.get("/api/v1/ai/usage").json()
     assert usage[0]["provider"] == "gemini" and usage[0]["requests"] == 1
     limits = {(r["provider"], r["model"]): r for r in client.get("/api/v1/ai/limits").json()}
-    flash = limits[("gemini", "gemini-2.5-flash")]
+    flash = limits[("gemini", "gemini-3.5-flash-lite")]
     assert flash["used_today"] == 1 and flash["enforced"]["rpd"] == int(
         flash["limits"]["rpd"] * 0.8
     )

@@ -364,7 +364,7 @@ const server = createServer((req, res) => {
   if (path === "/signals/company") return send(res, 200, OLD_SITE, "text/html; charset=utf-8");
   if (path === "/regulator/licensed") return send(res, 200, licensedHtml(), "text/html; charset=utf-8");
   if (path.startsWith("/gemini/v1beta/models")) {
-    if (req.method === "GET") return send(res, 200, { models: [{ name: "models/gemini-2.5-flash" }] });
+    if (req.method === "GET") return send(res, 200, { models: [{ name: "models/gemini-3.5-flash-lite" }] });
     let raw = "";
     req.on("data", (c) => (raw += c));
     req.on("end", () => {

@@ -51,7 +51,7 @@ def real_providers():
 
 @respx.mock
 def test_gemini_returns_schema_valid_json(db, real_providers) -> None:
-    route = respx.post(f"{GEMINI}/models/gemini-2.5-flash:generateContent").mock(
+    route = respx.post(f"{GEMINI}/models/gemini-3.5-flash-lite:generateContent").mock(
         return_value=gemini_reply(VALID)
     )
     result = LLMService(db, providers=real_providers).run("tender_filter", INPUTS)
@@ -74,7 +74,7 @@ def test_gemini_returns_schema_valid_json(db, real_providers) -> None:
         "ok",
         "1",
         "gemini",
-        "gemini-2.5-flash",
+        "gemini-3.5-flash-lite",
     )
     usage = db.scalar(select(AIUsage).where(AIUsage.provider == "gemini"))
     assert usage.requests == 1 and usage.input_tokens == 120
@@ -82,7 +82,7 @@ def test_gemini_returns_schema_valid_json(db, real_providers) -> None:
 
 @respx.mock
 def test_falls_back_to_groq_after_three_429s(db, real_providers) -> None:
-    gemini = respx.post(f"{GEMINI}/models/gemini-2.5-flash:generateContent").mock(
+    gemini = respx.post(f"{GEMINI}/models/gemini-3.5-flash-lite:generateContent").mock(
         return_value=httpx.Response(429, json={"error": {"code": 429}})
     )
     groq = respx.post(f"{GROQ}/chat/completions").mock(return_value=groq_reply(VALID))
@@ -100,7 +100,7 @@ def test_falls_back_to_groq_after_three_429s(db, real_providers) -> None:
 
 @respx.mock
 def test_5xx_is_retried_with_backoff(db, real_providers) -> None:
-    respx.post(f"{GEMINI}/models/gemini-2.5-flash:generateContent").mock(
+    respx.post(f"{GEMINI}/models/gemini-3.5-flash-lite:generateContent").mock(
         side_effect=[httpx.Response(503), gemini_reply(VALID)]
     )
     sleeps: list[float] = []
@@ -180,7 +180,7 @@ def test_confidential_blocked_without_no_training_provider(db, fake_providers) -
 def test_rate_limiter_daily_cap_switches_provider(db, fake_providers, redis) -> None:
     settings_service.update(
         db,
-        {"ai": {"limits": {"gemini:gemini-2.5-flash": {"rpm": 100, "tpm": 1_000_000, "rpd": 2}}}},
+        {"ai": {"limits": {"gemini:gemini-3.5-flash-lite": {"rpm": 100, "tpm": 1_000_000, "rpd": 2}}}},
     )  # 1/day enforced
     fake_providers["gemini"].responses = [json.dumps(VALID)]
     fake_providers["groq"].responses = [json.dumps(VALID)]
@@ -193,7 +193,7 @@ def test_rate_limiter_daily_cap_switches_provider(db, fake_providers, redis) -> 
 def test_rate_limiter_waits_for_minute_bucket(db, fake_providers, redis, monkeypatch) -> None:
     settings_service.update(
         db,
-        {"ai": {"limits": {"gemini:gemini-2.5-flash": {"rpm": 1, "tpm": 1_000_000, "rpd": 1000}}}},
+        {"ai": {"limits": {"gemini:gemini-3.5-flash-lite": {"rpm": 1, "tpm": 1_000_000, "rpd": 1000}}}},
     )
     fake_providers["gemini"].responses = [json.dumps(VALID)] * 2
     sleeps: list[float] = []
@@ -209,7 +209,7 @@ def test_rate_limiter_waits_for_minute_bucket(db, fake_providers, redis, monkeyp
         calls["n"] += 1
         res = real_acquire(*args, **kwargs)
         if not res.allowed:
-            redis.delete("ai:rl:gemini:gemini-2.5-flash:rpm")
+            redis.delete("ai:rl:gemini:gemini-3.5-flash-lite:rpm")
         return res
 
     monkeypatch.setattr(service.limiter, "acquire", acquire)
@@ -237,7 +237,7 @@ def test_quota_alert_to_admin_at_80_percent(db, fake_providers, make_user, redis
     admin = make_user("admin")
     settings_service.update(
         db,
-        {"ai": {"limits": {"gemini:gemini-2.5-flash": {"rpm": 100, "tpm": 1_000_000, "rpd": 6}}}},
+        {"ai": {"limits": {"gemini:gemini-3.5-flash-lite": {"rpm": 100, "tpm": 1_000_000, "rpd": 6}}}},
     )  # cap 4
     fake_providers["gemini"].responses = [json.dumps(VALID)] * 4
     for i in range(4):
@@ -262,4 +262,4 @@ def test_gemini_embeddings_are_768_and_normalised(db, real_providers) -> None:
 def test_limiter_used_by_service_counts_requests(db, fake_providers, redis) -> None:
     fake_providers["gemini"].responses = [json.dumps(VALID)]
     LLMService(db).run("tender_filter", INPUTS)
-    assert RateLimiter(redis).used_today("gemini", "gemini-2.5-flash") == 1
+    assert RateLimiter(redis).used_today("gemini", "gemini-3.5-flash-lite") == 1

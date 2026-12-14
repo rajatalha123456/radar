@@ -176,16 +176,16 @@ DEFAULTS: dict[str, Any] = {
         "provider_order": ["gemini", "groq"],
         "limit_fraction": 0.8,
         "models": {
-            "fast": {"gemini": "gemini-2.5-flash", "groq": "llama-3.3-70b-versatile"},
-            "long": {"gemini": "gemini-2.5-pro", "groq": "llama-3.3-70b-versatile"},
+            "fast": {"gemini": "gemini-3.5-flash-lite", "groq": "llama-3.3-70b-versatile"},
+            "long": {"gemini": "gemini-3.8-flash", "groq": "llama-3.3-70b-versatile"},
             "embedding": {"gemini": "gemini-embedding-001"},
             # Speech to text (AA-05): Whisper on Groq only.
             "speech": {"groq": "whisper-large-v3-turbo"},
         },
         # Per provider/model: requests per minute, tokens per minute, requests per day.
         "limits": {
-            "gemini:gemini-2.5-flash": {"rpm": 10, "tpm": 250000, "rpd": 250},
-            "gemini:gemini-2.5-pro": {"rpm": 5, "tpm": 250000, "rpd": 100},
+            "gemini:gemini-3.5-flash-lite": {"rpm": 10, "tpm": 250000, "rpd": 250},
+            "gemini:gemini-3.8-flash": {"rpm": 5, "tpm": 250000, "rpd": 100},
             "gemini:gemini-embedding-001": {"rpm": 100, "tpm": 30000, "rpd": 1000},
             "groq:llama-3.3-70b-versatile": {"rpm": 30, "tpm": 12000, "rpd": 1000},
             # Whisper is limited by requests and audio seconds; tpm is not used for audio.

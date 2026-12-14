@@ -17,6 +17,7 @@ Fixes from management's consolidated review of Phases 3, 4 and 5. No new feature
 | D-165 | In production the seed and the API refuse an `ADMIN_PASSWORD` that is a known default or under 12 characters; empty is allowed (a random one is printed once). | No default password may reach production. |
 | D-166 | **Outreach safety proved on the real sending path** (`tests/test_outreach_safety.py`): with `OUTREACH_SENDING_ENABLED=false`, `smtplib` and sockets are never reached; with it on, unapproved, paused or edited sequences, the daily limit, the window, unsubscribe, do-not-contact and suppression still stop the e-mail. No gap was found. | PL-04, PL-06, C6; review fix 3. |
 | D-167 | `backup.sh`, `restore.sh` and `restore-check.sh` pass `--env-file` with the repository's `.env`. Without it Compose looked for `infra/.env` and the nightly backup would have failed on a real server. Ubuntu's cron ignores `CRON_TZ`, so the server time zone is set to Asia/Karachi instead. | NFR-08; found while writing DEPLOYMENT.md. |
+| D-168 | Default AI models are `gemini-3.5-flash-lite` (fast tasks) and `gemini-3.8-flash` (long tasks). Google answers 404 for `gemini-2.5-flash` and `gemini-2.5-pro` to new API keys. The per-model limits in Settings are placeholders carried over from the old models: set them to the published free limits. | Found with the first real key (2026-12-14). |
 
 ## Phase 5: Analytics and hardening (2026-12-13)
 
