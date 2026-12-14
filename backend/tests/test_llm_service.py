@@ -93,7 +93,7 @@ def test_falls_back_to_groq_after_three_429s(db, real_providers) -> None:
     assert result.status == "ok" and result.provider == "groq"
     body = json.loads(groq.calls[0].request.content)
     assert body["response_format"] == {"type": "json_object"}
-    assert body["model"] == "llama-3.3-70b-versatile"
+    assert body["model"] == "openai/gpt-oss-120b"
     usage = db.scalar(select(AIUsage).where(AIUsage.provider == "gemini"))
     assert usage.errors_429 == 3
 
@@ -180,7 +180,11 @@ def test_confidential_blocked_without_no_training_provider(db, fake_providers) -
 def test_rate_limiter_daily_cap_switches_provider(db, fake_providers, redis) -> None:
     settings_service.update(
         db,
-        {"ai": {"limits": {"gemini:gemini-3.5-flash-lite": {"rpm": 100, "tpm": 1_000_000, "rpd": 2}}}},
+        {
+            "ai": {
+                "limits": {"gemini:gemini-3.5-flash-lite": {"rpm": 100, "tpm": 1_000_000, "rpd": 2}}
+            }
+        },
     )  # 1/day enforced
     fake_providers["gemini"].responses = [json.dumps(VALID)]
     fake_providers["groq"].responses = [json.dumps(VALID)]
@@ -193,7 +197,13 @@ def test_rate_limiter_daily_cap_switches_provider(db, fake_providers, redis) -> 
 def test_rate_limiter_waits_for_minute_bucket(db, fake_providers, redis, monkeypatch) -> None:
     settings_service.update(
         db,
-        {"ai": {"limits": {"gemini:gemini-3.5-flash-lite": {"rpm": 1, "tpm": 1_000_000, "rpd": 1000}}}},
+        {
+            "ai": {
+                "limits": {
+                    "gemini:gemini-3.5-flash-lite": {"rpm": 1, "tpm": 1_000_000, "rpd": 1000}
+                }
+            }
+        },
     )
     fake_providers["gemini"].responses = [json.dumps(VALID)] * 2
     sleeps: list[float] = []
@@ -237,7 +247,11 @@ def test_quota_alert_to_admin_at_80_percent(db, fake_providers, make_user, redis
     admin = make_user("admin")
     settings_service.update(
         db,
-        {"ai": {"limits": {"gemini:gemini-3.5-flash-lite": {"rpm": 100, "tpm": 1_000_000, "rpd": 6}}}},
+        {
+            "ai": {
+                "limits": {"gemini:gemini-3.5-flash-lite": {"rpm": 100, "tpm": 1_000_000, "rpd": 6}}
+            }
+        },
     )  # cap 4
     fake_providers["gemini"].responses = [json.dumps(VALID)] * 4
     for i in range(4):

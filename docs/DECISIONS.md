@@ -2,7 +2,13 @@
 
 Every decision or assumption made while building, as required by BRD Section 1 and Section 13 (rule 11). Newest phase first. Each entry gives the decision, the reason, and the requirement it relates to.
 
-## Addendum B merged into the BRD (2026-12-14)
+## Pilot preparation (2026-12-14)
+
+Fixes and settings before the pilot in `docs/PILOT-PLAN.md`. No new features; Phase 6 waits for the pilot report.
+
+| # | Decision | Why |
+| --- | --- | --- |
+| D-182 | **AI limits and the Groq model, checked 2026-12-14.** Groq: `llama-3.3-70b-versatile` was retired for free and developer keys on 2026-08-16 (console.groq.com/docs/deprecations), so the fallback model for fast and long tasks is now `openai/gpt-oss-120b`, the replacement Groq names. Groq limits from console.groq.com/docs/rate-limits: `openai/gpt-oss-120b` 10 RPM, 100 RPD, 8,000 TPM, 200,000 TPD; `whisper-large-v3-turbo` 10 RPM, 100 RPD, 7,200 audio seconds per day. The page labels this table "base limits for the Developer plan" and shows no separate free table, so the free plan is at most this. Gemini: ai.google.dev/gemini-api/docs/rate-limits (now aistudio.google.com/docs/rate-limits) no longer publishes per-model free numbers ("can be viewed in Google AI Studio"); it says limits apply per project and daily quotas reset at midnight Pacific time. The Gemini values in Settings stay conservative placeholders (flash-lite 10 RPM / 250,000 TPM / 250 RPD; 3.8-flash 5 / 250,000 / 100; embedding 100 / 30,000 / 1,000). **To confirm by management**: copy the real numbers from AI Studio → Rate limits and Groq console → Settings → Limits into Admin → Settings → ai → limits. The limiter enforces 80% of whatever is set. | Item 3 of the pilot preparation. The old Groq default would have failed every fallback call. |
 
 `docs/BRD-addendum-B-growth-modules.md` is merged as BRD Section 6.11 (BRD version 1.2), with every B.11 change applied. No code yet: by Section 12, Addendum B work starts only after the pilot gate. Existing requirement IDs are unchanged; NFR-16 and 51 module IDs (WL, CG, RL, IR, SL, RP, AR, PI) are new. Conflicts found while merging were settled as below (Section 13 rule 11); management may overrule any of them.
 

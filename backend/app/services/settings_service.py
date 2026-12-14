@@ -176,20 +176,25 @@ DEFAULTS: dict[str, Any] = {
         "provider_order": ["gemini", "groq"],
         "limit_fraction": 0.8,
         "models": {
-            "fast": {"gemini": "gemini-3.5-flash-lite", "groq": "llama-3.3-70b-versatile"},
-            "long": {"gemini": "gemini-3.8-flash", "groq": "llama-3.3-70b-versatile"},
+            # Groq retired llama-3.3-70b-versatile for free keys on 2026-08-16 (D-182).
+            "fast": {"gemini": "gemini-3.5-flash-lite", "groq": "openai/gpt-oss-120b"},
+            "long": {"gemini": "gemini-3.8-flash", "groq": "openai/gpt-oss-120b"},
             "embedding": {"gemini": "gemini-embedding-001"},
             # Speech to text (AA-05): Whisper on Groq only.
             "speech": {"groq": "whisper-large-v3-turbo"},
         },
         # Per provider/model: requests per minute, tokens per minute, requests per day.
+        # Sources and dates in D-182. Google shows free-tier numbers only inside AI Studio, so
+        # the Gemini values are conservative placeholders: the Admin copies the real ones from
+        # AI Studio. Groq values are from console.groq.com/docs/rate-limits (2026-12-14).
         "limits": {
             "gemini:gemini-3.5-flash-lite": {"rpm": 10, "tpm": 250000, "rpd": 250},
             "gemini:gemini-3.8-flash": {"rpm": 5, "tpm": 250000, "rpd": 100},
             "gemini:gemini-embedding-001": {"rpm": 100, "tpm": 30000, "rpd": 1000},
-            "groq:llama-3.3-70b-versatile": {"rpm": 30, "tpm": 12000, "rpd": 1000},
-            # Whisper is limited by requests and audio seconds; tpm is not used for audio.
-            "groq:whisper-large-v3-turbo": {"rpm": 20, "tpm": 10000000, "rpd": 2000},
+            "groq:openai/gpt-oss-120b": {"rpm": 10, "tpm": 8000, "rpd": 100},
+            # Whisper is limited by requests and audio seconds (7,200 per day published);
+            # tpm is not used for audio.
+            "groq:whisper-large-v3-turbo": {"rpm": 10, "tpm": 10000000, "rpd": 100},
         },
         # Providers that contractually do not train on prompts (paid tiers). Confidential
         # records may use AI only through these. Empty by default (C1, Section 7).
