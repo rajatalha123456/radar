@@ -1,6 +1,6 @@
 # Novu Deal Radar — Business Requirements & Build Specification
 
-Dec 11, 2026 · @Raja Talha
+Dec 14, 2026 · @Raja Talha
 
 ## 1. Document control and how to use this document
 
@@ -11,7 +11,7 @@ Novu Deal Radar is an in-house, self-hosted sales and business-development platf
 | Document | Business Requirements Document (BRD) and Build Specification |
 | System name | Novu Deal Radar |
 | Owner | NovuLabs management |
-| Version | 1.1 (1.0 initial draft, plus Addendum A: multi-industry coverage, Section 6.10) |
+| Version | 1.2 (1.0 initial draft; 1.1 added Addendum A: multi-industry coverage, Section 6.10; 1.2 adds Addendum B: growth modules M10 to M17, Section 6.11) |
 | Primary readers | NovuLabs leadership, solution architects, developers, and an AI coding agent (Claude in VS Code) |
 | Language of the system | English UI; content may contain Urdu |
 | Time zone / currency | Asia/Karachi (PKT); PKR and USD |
@@ -53,7 +53,7 @@ NovuLabs wins enterprise work through tenders, regulatory deadlines and trust. T
 
 ### The solution in one paragraph
 
-Novu Deal Radar is one web application with nine modules. It watches public tender portals, regulator websites and public private-sector signals every day, uses free-tier hosted AI models to read and score what it finds against NovuLabs' capabilities, links each opportunity to target accounts, alerts the right person, and drafts the follow-up documents: bid checklists, account briefs, NDAs, call notes and proposals. A separate product lane runs controlled outreach for the ready-made products. Every component is open source and runs on NovuLabs' own server, except the AI, which uses free API tiers.
+Novu Deal Radar is one web application with seventeen business modules on a shared core. It watches public tender portals, regulator websites and public private-sector signals every day, uses free-tier hosted AI models to read and score what it finds against NovuLabs' capabilities, links each opportunity to target accounts, alerts the right person, and drafts the follow-up documents: bid checklists, account briefs, NDAs, call notes and proposals. A separate product lane runs controlled outreach for the ready-made products. Every component is open source and runs on NovuLabs' own server, except the AI, which uses free API tiers. Addendum B adds learning (win/loss), client growth, a response library, international tenders, instant lead response, referrals and partners, a question assistant and pricing intelligence.
 
 ## 3. Goals, KPIs, scope and constraints
 
@@ -73,6 +73,11 @@ Targets are starting proposals for management to confirm after the first 3 month
 | G6 | Grow the pipeline | Qualified opportunities created per month | Baseline in month 1, then +25% per quarter |
 | G7 | Sell products repeatably | Product demos booked per month | Baseline in month 1, then tracked monthly |
 | G8 | Cover every industry | Opportunities created per sector per month | Every active sector has at least one source of leads |
+| G9 | Learn from every deal | Win rate by quarter | Target set after 2 quarters of debriefs (WL) |
+| G10 | Keep and grow clients | Support contract coverage of delivered projects | 70% (CG) |
+| G11 | Respond to leads in minutes | Median speed to lead | Under 15 business minutes (SL) |
+| G12 | Answer questionnaires faster | Questionnaire turnaround time | Baseline, then −50% (RL) |
+| G13 | Grow through referrals and partners | Share of revenue from referrals and partners | Baseline, then tracked quarterly (RP) |
 
 ### In scope
 
@@ -86,14 +91,15 @@ Targets are starting proposals for management to confirm after the first 3 month
 - Dashboards and weekly digest (Analytics).
 - Private-sector signals: hiring, website, growth and directory signals for companies in any industry (M9, Private-Sector Signals).
 - Sector configuration: sectors, sector owners and account types managed as data by an Admin (Section 6.10).
+- Growth modules after the pilot (Section 6.11, Addendum B): win/loss debriefs, client growth, response library and questionnaire autofill, international tenders, speed to lead, referrals and partners, Ask Radar and pricing intelligence.
 
 ### Out of scope (version 1)
 
 - Automatic posting to LinkedIn or any automation of LinkedIn accounts.
 - Scraping any website that needs a login, or any personal social media profiles.
 - Paid data providers, paid APIs and paid SaaS tools.
-- Accounting, invoicing and project delivery management.
-- A public customer-facing portal.
+- Accounting, invoicing and project delivery management. Addendum B keeps only light client-project records (CG-01), monthly effort hours (PI-01) and a manually entered overdue-invoice flag for the health score (CG-02); no invoices are created and no delivery plans are managed.
+- A public customer-facing portal. The only public pages are the inbound web-form webhook and the signed single-use NPS form (CG-05, NFR-16).
 
 ### Hard constraints
 
@@ -104,14 +110,14 @@ Targets are starting proposals for management to confirm after the first 3 month
 | C3 | AI uses the free tiers of hosted APIs (Gemini primary, Groq fallback) within their limits, so no AI hardware is needed. The LLM layer must be swappable, and paid tiers stay disabled by default. |
 | C4 | Paid channels (for example the WhatsApp Business API) are optional plug-ins that are off by default. Free channels (email, Telegram bot, Slack webhook) are the defaults. |
 | C5 | Scraping is limited to public pages, respects robots.txt and rate limits, and never bypasses logins or CAPTCHAs. |
-| C6 | No external message is sent without a human approving it, except steps of an outreach sequence a human has already approved. |
+| C6 | No external message is sent without a human approving it, except steps of an outreach sequence a human has already approved. Exception: SL-03 auto-acknowledgement with a Director-approved fixed template, disabled by default. |
 | C7 | Client data and NDAs stay on NovuLabs infrastructure; only public or redacted text is sent to free-tier AI (Section 7). |
 
 Accepted small costs outside the software: the existing domain, electricity and server hardware, and existing mailboxes.
 
 ## 4. Users, roles and permissions
 
-The system has six roles. Access is role-based, and every create, update, delete, approval and outbound send is written to the audit log.
+The system has seven roles. Access is role-based, and every create, update, delete, approval and outbound send is written to the audit log.
 
 | Role | Who | Main jobs in the system |
 | --- | --- | --- |
@@ -121,29 +127,41 @@ The system has six roles. Access is role-based, and every create, update, delete
 | BD Executive | Business development / sales staff | Accounts, contacts, tasks, tender preparation, outreach sequences, inquiries |
 | Bid Coordinator | Person who assembles tender documents | Tender checklists, document packs, deadlines, submission tracking |
 | Marketing | Marketing / content staff | Content Studio, campaigns, product lane lists |
+| Project Manager | Delivery project managers (Addendum B) | Client Growth projects, effort actuals, NPS for their own projects |
 
 ### Permission matrix
 
-R = read, W = create and edit, A = approve, — = no access.
+R = read, W = create and edit, A = approve, — = no access. "Own" = only records of projects the user manages.
 
-| Area | Admin | Director | Architect | BD Executive | Bid Coordinator | Marketing |
-| --- | --- | --- | --- | --- | --- | --- |
-| Settings, users, sources | W | R | — | — | — | — |
-| Knowledge base | W | W | W | R | W | R |
-| Tender Radar | W | A | W | W | W | R |
-| Regulatory Watch | W | R | W | W | R | W |
-| Account Map | W | W | W | W | R | R |
-| Architect Assist and proposals | W | A | W | R | R | — |
-| Product Lane outreach | W | A | — | W | — | W |
-| Content Studio | W | A | R | R | — | W |
-| Analytics | R | R | R | R | R | R |
-| Audit log | R | R | — | — | — | — |
+| Area | Admin | Director | Architect | BD Executive | Bid Coordinator | Marketing | Project Manager |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Settings, users, sources | W | R | — | — | — | — | — |
+| Knowledge base | W | W | W | R | W | R | R |
+| Tender Radar | W | A | W | W | W | R | — |
+| Regulatory Watch | W | R | W | W | R | W | — |
+| Account Map | W | W | W | W | R | R | R |
+| Architect Assist and proposals | W | A | W | R | R | — | — |
+| Product Lane outreach | W | A | — | W | — | W | — |
+| Content Studio | W | A | R | R | — | W | — |
+| Analytics | R | R | R | R | R | R | R |
+| Audit log | R | R | — | — | — | — | — |
+| Win/Loss Intelligence (M10) | W | W | W | W | — | — | — |
+| Client Growth (M11) | W | W | W | W | — | — | W (own) |
+| References and testimonials (CG-06) | W | W | W | W | — | R | — |
+| Response Library (M12) | W | W | W | W | W | R | — |
+| International Tender Radar (M13), same as Tender Radar | W | A | W | W | W | R | — |
+| Instant Lead Response (M14), same as Architect Assist; Director approves the SL-03 template | W | A | W | R | R | — | — |
+| Referrals and Partners (M15) | W | W | W | W | — | R | — |
+| Ask Radar (M16) | R | R | R | R | — | — | — |
+| Pricing Intelligence (M17) | W | R | R | R | R | — | W (own) |
+
+Directors and Admins see all Addendum B modules. Architects and BD Executives use WL, CG, RL, RP and Ask Radar within their existing permissions; Ask Radar never returns more than the user's role may read through the API (AR-02), and none of its tools returns proposal content to any role. Bid Coordinators write to the Response Library because they assemble bid packs and questionnaires (TR-09, RL-03). Architects, BD Executives and Bid Coordinators read pricing guidance and benchmarks where they draft estimates and bids (PI-03, PI-04). Project Managers read the accounts and knowledge base behind their projects and the dashboards.
 
 A user may hold more than one role. Record ownership (owner of an account, opportunity or tender) is separate from role and drives notifications.
 
 ## 5. System overview and module map
 
-Novu Deal Radar is one application with nine business modules on a shared core. Every module writes its findings to the Account Map, so each client has one history.
+Novu Deal Radar is one application with seventeen business modules on a shared core. Every module writes its findings to the Account Map, so each client has one history.
 
 ```
 SOURCES                      NOVU DEAL RADAR (self-hosted)                 OUTPUTS
@@ -170,6 +188,14 @@ Sources on the left are read on a schedule; the knowledge base and the AI layer 
 | M7 | Content Studio | Drafts LinkedIn posts, newsletters and client advisories for review |
 | M8 | Analytics | Dashboards, weekly digest, CSV exports |
 | M9 | Private-Sector Signals | Finds private companies in any industry that likely need software now |
+| M10 | Win/Loss Intelligence | Debriefs on every decided deal and tender; win-rate dashboard; learns why deals are won or lost |
+| M11 | Client Growth | Client projects, health score, support renewals, upsell, NPS, references and testimonials |
+| M12 | Response Library | Approved answers reused for tenders, RFPs and security questionnaires; questionnaire autofill |
+| M13 | International Tender Radar | World Bank, ADB, UN and Gulf (UAE, Saudi) tenders; translation; country readiness checklists |
+| M14 | Instant Lead Response | Speed to lead, escalation, optional fixed-template auto-acknowledgement |
+| M15 | Referrals and Partners | Referral sources and rewards, partner firms, joint bids |
+| M16 | Ask Radar | Questions in English or Urdu answered from live data through read-only tools |
+| M17 | Pricing Intelligence | Estimate vs actual effort, estimation guidance, tender price benchmarks |
 
 ### Example end-to-end flow: one tender
 
@@ -226,11 +252,11 @@ The knowledge base is the system's memory of what NovuLabs can do. All AI matchi
 | TR-05 | AI relevance: first a yes/no filter for IT and software work, then a 0–100 relevance score against the knowledge base, with the matched capabilities and a 2–3 sentence reason. | P1 |
 | TR-06 | Alerts: score at or above the threshold (default 70) triggers an immediate alert to owners of the matching sector. Sector owners come from the sector configuration (SEC-02); a sector with no owners alerts all Directors and BD Executives. A daily digest at 09:00 PKT lists all new tenders above 40. | P1 |
 | TR-07 | Tender pipeline stages: New, Reviewing, Go/No-Go, Preparing, Submitted, Won, Lost, Cancelled, Not pursued. Each stage change is logged with a reason. | P1 |
-| TR-08 | Go/No-Go assistant: compare eligibility criteria with company documents and case studies; show met, not met and unclear items, missing documents, and a suggested decision. Final decision is made by a Director. | P1 |
-| TR-09 | Bid preparation: generate a compliance checklist from the required documents, attach matching company documents from the knowledge base, and draft the technical proposal outline. Export the pack as a ZIP and a DOCX. | P2 |
+| TR-08 | Go/No-Go assistant: compare eligibility criteria with company documents and case studies; show met, not met and unclear items, missing documents, and a suggested decision. Final decision is made by a Director. Addendum B: also shows our past win rate and top loss reasons for the same agency, sector and size band (WL-07), and the market readiness checklist for the tender's country (IR-06). | P1 |
+| TR-09 | Bid preparation: generate a compliance checklist from the required documents, attach matching company documents from the knowledge base, and draft the technical proposal outline. Export the pack as a ZIP and a DOCX. Addendum B: approved Response Library answers are used first, and new text is generated only after that (RL-07). | P2 |
 | TR-10 | Deadline reminders at 7, 3 and 1 day before closing, and on the closing day, to the tender owner and Bid Coordinator. | P1 |
 | TR-11 | Detect corrigenda and addenda for tracked tenders and alert the owner when dates or requirements change. | P2 |
-| TR-12 | Record award results (winner, price, date) where published, building a competitor and pricing history. | P3 |
+| TR-12 | Record award results (winner, price, date) where published, building a competitor and pricing history. Addendum B depends on it (WL-03, PI-04): manual entry of award results is built in Phase 6 at the latest; automatic capture from sources stays P3. | P3 |
 | TR-13 | Link each tender's procuring agency to an account in the Account Map (create the account if missing). | P1 |
 | TR-14 | Source health: if a source returns zero items for 3 runs in a row, or fails, alert the Admin. | P1 |
 
@@ -262,7 +288,7 @@ RW-07 to RW-09 (regulators for all industries, and affected entity types from th
 | AM-02 | Import accounts from CSV, and from regulator-published lists of licensed institutions through source adapters. | P1 |
 | AM-03 | Contacts per account with name, designation, role in buying (decision maker, influencer, user, gatekeeper), email, phone, source of the data and consent status. | P1 |
 | AM-04 | Interaction timeline per account and contact: emails, calls, meetings, events, notes, tender and regulatory signals. | P1 |
-| AM-05 | Opportunities with stages: Lead, Discovery call, NDA signed, Proposal, Negotiation, Won, Lost. Fields: value (PKR or USD), probability, expected close date, products or services, source (inbound, tender, regulatory, referral, outreach, event). | P1 |
+| AM-05 | Opportunities with stages: Lead, Discovery call, NDA signed, Proposal, Negotiation, Won, Lost. Fields: value (PKR or USD), probability, expected close date, products or services, source (inbound, tender, regulatory, referral, outreach, event; Addendum B adds signal and partner, with details in `source_detail`, RP-01). | P1 |
 | AM-06 | Tasks with due date, owner, priority and link to any entity; overdue tasks highlighted and notified. | P1 |
 | AM-07 | Warmth score 0–100 per account from recency and number of interactions, open opportunities and new signals. Recalculated nightly. | P2 |
 | AM-08 | Next best action suggested by AI for each account, shown on the account page. | P2 |
@@ -274,12 +300,12 @@ RW-07 to RW-09 (regulators for all industries, and affected entity types from th
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| AA-01 | Inbound capture: a webhook endpoint for the novulabs.net Quick Inquiry form, parsing of the info@ mailbox over IMAP, and manual entry (for WhatsApp or phone inquiries). Each inquiry creates or links an account, a contact and an opportunity at stage Lead. | P1 |
+| AA-01 | Inbound capture: a webhook endpoint for the novulabs.net Quick Inquiry form, parsing of the info@ mailbox over IMAP, and manual entry (for WhatsApp or phone inquiries). Each inquiry creates or links an account, a contact and an opportunity at stage Lead. Addendum B: each inquiry records its speed-to-lead timings (SL-01). | P1 |
 | AA-02 | Research brief within 10 minutes of a new inquiry: company summary from its public website, sector, likely needs, matching case studies and products, and past interactions. | P1 |
 | AA-03 | Routing: assign the inquiry to an architect by sector and workload, and notify them. Send the client a booking link (self-hosted Cal.com, optional) or let the architect propose times. | P1 |
 | AA-04 | NDA generation from a DOCX template with fields filled from the account and contact. Track status: draft, sent, signed. | P1 |
 | AA-05 | Call notes: upload an audio recording (or paste notes); transcribe with Whisper on the Groq free tier (English and Urdu); extract pain points, scope, integrations, compliance needs, budget signals, timeline, stakeholders and open questions. | P1 |
-| AA-06 | Proposal draft generator: from call notes, brief and knowledge base, create a structured proposal (executive summary, understanding of needs, solution, scope and deliverables, work breakdown, effort estimate from the rate card, timeline, team, assumptions, commercials, support model). Export to DOCX and PDF using the NovuLabs template. | P1 |
+| AA-06 | Proposal draft generator: from call notes, brief and knowledge base, create a structured proposal (executive summary, understanding of needs, solution, scope and deliverables, work breakdown, effort estimate from the rate card, timeline, team, assumptions, commercials, support model). Export to DOCX and PDF using the NovuLabs template. Addendum B: approved Response Library answers are used first (RL-07), and the estimate shows historical estimate-vs-actual guidance (PI-03). | P1 |
 | AA-07 | Proposal versioning and approval: Architect submits, Director approves or returns with comments; only approved versions can be marked Sent. | P1 |
 | AA-08 | 5-business-day SLA timer from the discovery call (Pakistan public holidays configurable), with alerts at day 3 and day 4 and a breach flag. | P1 |
 
@@ -366,6 +392,127 @@ Government tenders cover the public sector. This module finds private-sector com
 - Delivery: SEC-01 to SEC-04, RW-07 and RW-09 in Phase 2; RW-08, SEC-05 and SG-01 to SG-07 in Phase 2b; acceptance criteria in Section 12.
 - Risk and open question: Section 14.
 
+### 6.11 Growth modules M10 to M17 (WL, CG, RL, IR, SL, RP, AR, PI)
+
+This section is Addendum B. Phases 0–5 find and win new work. Addendum B adds eight modules that make NovuLabs learn from every deal, grow existing clients, answer tenders and questionnaires faster, reach international buyers, respond to leads in minutes, and use referrals, partners and its own pricing history.
+
+All constraints in Section 3 still apply: zero recurring software cost, free-tier AI through `LLMService` (rate limiter, cache, Redactor), confidential records never sent to AI, and no outbound message without human approval, except where this addendum defines a narrow, approved exception (SL-03).
+
+#### 6.11.1 Module overview
+
+| Code | Module | Main benefit |
+| --- | --- | --- |
+| M10 | Win/Loss Intelligence (WL) | Learn why deals and tenders are won or lost; raise win rate |
+| M11 | Client Growth (CG) | Keep and grow existing clients: support contracts, renewals, upsell, references |
+| M12 | Response Library (RL) | Reuse approved answers for tenders, RFPs and security questionnaires |
+| M13 | International Tender Radar (IR) | Find World Bank, ADB, UN and Gulf (UAE, Saudi) opportunities |
+| M14 | Instant Lead Response (SL) | Acknowledge inbound leads within minutes and get meetings booked faster |
+| M15 | Referrals and Partners (RP) | Track who brings work, reward referrers, manage partner firms and joint bids |
+| M16 | Ask Radar (AR) | Ask the system questions in English or Urdu and get answers from live data |
+| M17 | Pricing Intelligence (PI) | Compare estimates with actual effort and competitor prices to price bids better |
+
+#### 6.11.2 M10 Win/Loss Intelligence (WL)
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| WL-01 | When a tender or opportunity moves to Won, Lost, Cancelled or Not pursued, the owner must complete a short debrief within 7 days (Cancelled and Not pursued are tender stages; an opportunity that ends without a decision is closed as Lost with reason "Client cancelled" or "Other"): outcome, primary reason, secondary reasons, winning competitor (if known), winning price (if known), our price, decision maker feedback (free text), lessons learned. Overdue debriefs create a task and appear on the Today screen. | P1 |
+| WL-02 | Reasons come from a managed list (Admin → Win/Loss reasons). Seed: Price; Technical score; Experience / references; Missing document; Eligibility; Relationship; Timeline; Scope fit; Competitor incumbent; Client cancelled; Late submission; Other. | P1 |
+| WL-03 | `competitors` table: name, country, website, sectors, notes. Debriefs and tender awards (TR-12) link to competitors. | P1 |
+| WL-04 | Win/Loss dashboard: win rate by sector, account type, source (the AM-05 source list: inbound, tender, regulatory, signal, referral, partner, outreach, event), deal size band, competitor and owner; top loss reasons; trend by quarter. | P1 |
+| WL-05 | Monthly AI analysis (`winloss_analyze`): reads the last 6 months of debriefs (redacted; debriefs of confidential records are left out, Section 7) and produces 3–5 patterns with evidence counts and one suggested action each. Shown to Directors; never shown as fact without the counts. | P2 |
+| WL-06 | Optional client feedback request after a decision: an approved email template the owner sends manually (copy or send with approval). Answers are entered into the debrief. | P3 |
+| WL-07 | Go/No-Go (TR-08) shows our past win rate and top loss reasons for the same agency, sector and size band. | P2 |
+
+#### 6.11.3 M11 Client Growth (CG)
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| CG-01 | A Won opportunity creates a `client_projects` record: name, account, products/services, contract value, start date, go-live date, end date, project manager, support contract status (none / proposed / active / expired), support renewal date. | P1 |
+| CG-02 | Client health score 0–100 per client account, recalculated nightly from: recent interactions, open issues entered by the team, NPS, support contract status, days since last contact, and overdue invoices if entered manually. Shows red / amber / green with the reasons. | P1 |
+| CG-03 | Expansion triggers create tasks and alerts for the account owner: (a) project go-live without a support contract after 14 days; (b) support renewal in 60 and 30 days; (c) project anniversary; (d) new tender, regulatory or private signal for a client account; (e) health score drops below 50. | P1 |
+| CG-04 | Upsell suggestions (`upsell_suggest` AI task): from the client's projects, sector and knowledge-base products and services, suggest up to 3 next offers with a reason. Shown on the account page; never sent automatically. | P2 |
+| CG-05 | NPS survey: a short approved email template (score 0–10 plus one comment) sent by the owner with approval, 30 days after go-live and then yearly. Responses are captured via a simple public form link with a signed token (no login), stored against the client. | P2 |
+| CG-06 | References and testimonials: track which clients agreed to be a reference or gave a testimonial, with consent date, allowed use (tenders only / website / public), and expiry. The Response Library and proposal drafts may only use references with valid consent. | P1 |
+| CG-07 | Client Growth dashboard: active clients, health distribution, support contract coverage %, renewals due in 90 days, expansion revenue won. | P1 |
+
+#### 6.11.4 M12 Response Library (RL)
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| RL-01 | Library of approved answers: question, answer, category (company, technical, security, compliance, HR, financial, references, methodology), sectors, tags, owner, status (draft / approved / retired), last reviewed date, linked evidence (knowledge-base documents). Embedded for semantic search like KB-07. | P1 |
+| RL-02 | Import: extract question-and-answer pairs from past proposals, bids and filled questionnaires (DOCX, XLSX, PDF) with AI (`qa_extract`); each pair starts as draft for human approval. | P1 |
+| RL-03 | Questionnaire autofill: upload a questionnaire (XLSX or DOCX). The system finds each question, matches the best approved answers (vector search plus AI check `qa_match`), fills a draft with a confidence level per answer, and marks low-confidence or unanswered items for review. | P1 |
+| RL-04 | Export the filled questionnaire in the same format and layout as uploaded (XLSX cells or DOCX table cells), plus a review report listing changed and unanswered items. | P1 |
+| RL-05 | Answers that mention certifications, registrations or financial figures must link to a knowledge-base document; if that document has expired, the answer is flagged and cannot be used without review. | P1 |
+| RL-06 | Review cycle: answers older than 180 days since review are flagged to their owner. | P2 |
+| RL-07 | Tender bid packs (TR-09) and proposal drafts (AA-06) pull approved answers from the library first, and only then generate new text. | P2 |
+| RL-08 | Usage tracking: which answers were used in which bids, and the outcome of those bids (links to WL). | P3 |
+
+#### 6.11.5 M13 International Tender Radar (IR)
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| IR-01 | Add tender adapters for international and donor-funded opportunities using the existing adapter model, polite fetcher and source health checks. Prefer an official API, RSS feed or published data export where one exists. The developer verifies each source's terms before enabling it and records the result in `docs/ADAPTERS.md`. | P1 |
+| IR-02 | Candidate sources: World Bank procurement notices (Pakistan and selected countries); Asian Development Bank consulting and procurement notices; UN Global Marketplace (UNGM) public notices; UNDP procurement notices; Pakistani agencies running donor-funded projects (for example MoITT and NITB project pages); Saudi Etimad public tender listings; UAE federal and emirate procurement portals with public listings. Sources that require login to view tenders are not crawled; they are supported by manual add and email-alert parsing (IR-05). | P1 |
+| IR-03 | Fields added to tenders: country, funding agency (World Bank / ADB / UN / government / other), procurement method (for example QCBS, CQS, individual consultant), language, currency, eligibility notes (nationality restrictions, local registration or local content requirements). | P1 |
+| IR-04 | Non-English tenders (for example Arabic) are translated with the AI layer; the original text is kept and shown beside the translation. Public data, so no redaction needed. | P1 |
+| IR-05 | Email-alert ingestion: a dedicated mailbox receives official tender alert emails (for example World Bank email alerts); the system parses them into tenders. | P2 |
+| IR-06 | Market readiness checklist per country (Admin-editable): registrations required (for example Etimad registration for Saudi Arabia), local partner needed, documents needed, status for NovuLabs. Go/No-Go shows the checklist for the tender's country. | P2 |
+| IR-07 | Time zones: tender deadlines are stored with their source time zone and always displayed in PKT with the original shown on hover. | P1 |
+
+#### 6.11.6 M14 Instant Lead Response (SL)
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| SL-01 | Measure speed to lead for every inquiry: time from inquiry received to first human contact (reply, call or meeting logged), in elapsed time and business-hours time. Shown on the Inquiries page and in Analytics. | P1 |
+| SL-02 | Escalation: if an inquiry has no human contact after 15 business minutes, alert the assigned architect again and a backup (configurable); after 60 business minutes, alert Directors. | P1 |
+| SL-03 | Auto-acknowledgement (narrow exception to constraint C6): when enabled by an Admin (`AUTO_ACK_ENABLED`, default false), the system sends one acknowledgement email within 2 minutes of a web-form or email inquiry. It uses only a Director-approved fixed template with merge fields (name, company, assigned architect name, booking link). No AI-generated text, no pricing, no commitments. Sent once per contact per 30 days. Logged in the audit log. If no architect is assigned yet, the template's fallback text ("one of our senior architects") is used. The acknowledgement ignores the outreach sending window (PL-04) but counts towards the mailbox's daily limit. | P1 |
+| SL-04 | Outside business hours, the acknowledgement states when the team will respond (next business day), using working days and holidays from settings. | P2 |
+| SL-05 | Optional website chat widget (self-hosted, for example Chatwoot) whose conversations create inquiries. The bot only collects name, company, email, need and preferred time, and shares the booking link; it does not answer technical or pricing questions. | P3 |
+
+#### 6.11.7 M15 Referrals and Partners (RP)
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| RP-01 | Every opportunity records its source in detail: referral (by which contact or client), partner (which partner firm), event, tender, inbound, signal or outreach. | P1 |
+| RP-02 | Referrers: track who referred whom, status of the referred opportunity, agreed reward (amount or type), reward status (pending / due / paid). Rewards are only recorded, never paid by the system. | P1 |
+| RP-03 | Partners: partner firms (local and international, for example Gulf or UK partners) with type (reseller, white-label client, joint-bid partner, technology partner), countries, sectors, contacts, agreements (with file and expiry), and revenue share terms. | P1 |
+| RP-04 | Joint bids: a tender or opportunity can list partners and each party's role and share. | P2 |
+| RP-05 | Referral prompts: after a positive NPS (9–10) or a successful go-live, create a task for the owner to ask for a referral or reference (links to CG-05, CG-06). | P2 |
+| RP-06 | Dashboard: revenue and pipeline by source, top referrers, partner performance. | P1 |
+
+#### 6.11.8 M16 Ask Radar (AR)
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| AR-01 | A chat panel where users ask questions in English or Urdu (for example "Which banks have we not contacted in 60 days?", "Top 5 open opportunities this month", "Which tenders close next week in healthcare?"). | P1 |
+| AR-02 | Safety design: the AI never writes SQL. It can only call a fixed set of read-only query tools (for example `search_accounts`, `list_opportunities`, `list_tenders`, `get_account_timeline`, `pipeline_summary`, `winloss_summary`), each enforcing the user's role permissions (Section 4) exactly like the API. No tool returns proposal content (only proposal status, dates and SLA), for any role. | P1 |
+| AR-03 | Data passed to the AI is redacted (Section 7); confidential records are summarised only as counts, never with content. | P1 |
+| AR-04 | Answers show the records they came from as clickable links, and say plainly when no data was found. The assistant does not invent numbers. | P1 |
+| AR-05 | Read-only in version 1: the assistant can suggest an action (create task, draft email) but the user confirms it through the normal screens. | P1 |
+| AR-06 | Every question, tool call and answer is logged; Admins can review usage. | P2 |
+
+#### 6.11.9 M17 Pricing Intelligence (PI)
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| PI-01 | Actual effort capture for client projects: hours per role, entered monthly by the project manager or imported from a CSV timesheet export. | P1 |
+| PI-02 | Estimate vs actual report per project and per role, with variance %, and averages by sector and project type. | P1 |
+| PI-03 | Estimation guidance: when drafting a proposal estimate (AA-06), show the historical variance for similar projects and suggest an adjustment range. The rate card calculation stays deterministic; the user decides any adjustment. | P2 |
+| PI-04 | Price benchmarks for tenders: from award records (TR-12) and win/loss debriefs (WL-01), show the range of winning prices for similar tenders (same agency, sector, size), and our past bid prices and outcomes. | P2 |
+| PI-05 | PI data never leaves the server except as redacted aggregates; individual client prices are treated as internal data. | P1 |
+
+#### 6.11.10 Where the rest of Addendum B lives
+
+- Goals G9 to G13 and the C6 exception for SL-03: Section 3.
+- Project Manager role and permissions for M10 to M17: Section 4.
+- AI tasks `winloss_analyze`, `upsell_suggest`, `qa_extract`, `qa_match`, `translate_tender`, `ask_radar`: Section 7.
+- Data model additions: Section 8.
+- Endpoints and screens: Section 10.
+- NFR-16 (public token endpoints): Section 11.
+- Delivery: a pilot gate after Phase 5, then Phases 6, 7 and 8 with acceptance criteria: Section 12.
+- Risks and open questions: Section 14.
+
 ## 7. AI and LLM design
 
 All AI runs on the free tiers of hosted APIs, with Google Gemini as the primary provider and Groq as backup and for speech to text, so no AI hardware is needed. Every AI output is strict JSON validated against a schema, and a human approves anything that leaves the company.
@@ -413,8 +560,16 @@ Free-tier models and limits change often, so model names, providers and limits a
 | `reply_classify` | Email reply text | Category, confidence, suggested reply | Product Lane, Account Map |
 | `content_draft` | Source item and content type | LinkedIn post or newsletter draft | Content Studio |
 | `signal_score` | Signal plus account data plus KB chunks plus the sector list from the database | Sector, likely need, opportunity score 0–100, reason, suggested opening line (SG-04) | Private-Sector Signals |
+| `winloss_analyze` | Last 6 months of debriefs, redacted | 3–5 patterns, each with evidence counts and one suggested action (WL-05) | Win/Loss Intelligence |
+| `upsell_suggest` | Client projects, sector, KB products and services | Up to 3 next offers with a reason (CG-04) | Client Growth |
+| `qa_extract` | Text of a past proposal, bid or filled questionnaire | Question-and-answer pairs as drafts (RL-02) | Response Library |
+| `qa_match` | One questionnaire question plus candidate library answers from vector search | Best answer, confidence, or unanswered (RL-03) | Response Library |
+| `translate_tender` | Non-English tender text (public data) | English translation; the original is kept (IR-04) | International Tender Radar |
+| `ask_radar` | User question plus results of read-only tool calls, redacted | Answer with cited record links, or "no data" (AR-01 to AR-04). Tool-calling with the fixed read-only tools only; never SQL. Built as a loop of schema-validated JSON steps (`{"tool", "args"}` or `{"answer", "sources"}`), so it works with every provider and keeps LLM service rule 7 | Ask Radar |
 
 No prompt hard-codes a list of sectors or account types; prompts that name them receive the current lists from the database (Section 6.10.1).
+
+The Addendum B tasks use the same rate limiter, cache and Redactor as every other task.
 
 ### Example output schema: `tender_score`
 
@@ -542,6 +697,36 @@ All schema changes go through Alembic migrations. Add indexes on foreign keys, `
 
 Add a table `ai_usage` (provider, model, date, requests, input\_tokens, output\_tokens, errors\_429) for quota tracking, and a `confidential` boolean on `accounts` and `opportunities` (Section 7, data privacy).
 
+### Growth modules (Section 6.11, Addendum B)
+
+| Table | Key fields |
+| --- | --- |
+| `winloss_reasons` | name, is\_active |
+| `debriefs` | entity\_type (tender / opportunity), entity\_id, outcome, primary\_reason\_id, secondary\_reason\_ids\[\], competitor\_id, winning\_price, our\_price, currency, feedback, lessons, completed\_by, completed\_at, due\_at |
+| `competitors` | name, country, website, sectors\[\], notes |
+| `client_projects` | account\_id, opportunity\_id, name, services\[\], contract\_value, currency, start\_date, go\_live\_date, end\_date, pm\_user\_id, support\_status, support\_renewal\_date |
+| `client_health` | account\_id, score, band, reasons (JSON), computed\_at |
+| `nps_responses` | account\_id, contact\_id, project\_id, score, comment, token\_hash, sent\_at, answered\_at |
+| `client_references` | account\_id, contact\_id, type (reference / testimonial / case study), allowed\_use, consent\_date, expires\_at, file\_id, text |
+| `rl_answers` | question, answer, category, sectors\[\], tags\[\], owner\_id, status, last\_reviewed\_at, evidence\_kb\_ids\[\], embedding vector(768) |
+| `rl_questionnaires` | name, account\_id, tender\_id, file\_id, format (xlsx / docx), status, exported\_file\_id |
+| `rl_items` | questionnaire\_id, location (sheet/cell or table/row/col), question, matched\_answer\_id, draft\_answer, confidence, status (auto / review / approved / unanswered) |
+| `rl_usage` | answer\_id, entity\_type, entity\_id, used\_at |
+| `market_checklists` | country, item, required, status, notes |
+| Columns on `inquiries` (SL-01) | received\_at, first\_contact\_at, first\_contact\_type, response\_minutes\_elapsed, response\_minutes\_business, escalation\_level |
+| `auto_ack_log` | inquiry\_id, contact\_email, template\_version, sent\_at |
+| `referrals` | referrer\_contact\_id, referrer\_account\_id, opportunity\_id, reward\_type, reward\_amount, currency, reward\_status |
+| `partners` | name, type, countries\[\], sectors\[\], website, revenue\_share\_terms, agreement\_file\_id, agreement\_expires\_at |
+| `opportunity_partners` | entity\_type, entity\_id, partner\_id, role, share\_percent |
+| `ask_logs` | user\_id, question, tool\_calls (JSON), answer, created\_at |
+| `effort_actuals` | project\_id, month, role, hours, source (manual / csv) |
+
+Add to `tenders`: country, funding\_agency, language, original\_text, translated\_text, currency, eligibility\_notes, source\_timezone (IR-03, IR-04, IR-07). The procurement method (IR-03) uses the existing `tenders.method` column; no second column is added.
+Add to `opportunities`: source\_detail (JSON: referrer, partner, event, etc.) (RP-01).
+Add to `tender_awards`: competitor\_id (WL-03).
+
+The table is called `client_references` because `references` is a reserved word in PostgreSQL.
+
 ## 9. Architecture, tech stack and deployment
 
 The system is a modular monolith: one Python backend, one Next.js frontend, background workers, and calls to free-tier AI APIs, all started with a single `docker compose up`.
@@ -607,6 +792,7 @@ novu-deal-radar/
 | `redis` | redis:7 | Volume `redisdata` |
 | `metabase` (optional profile) | metabase/metabase | Read-only DB user |
 | `calcom` (optional profile) | Cal.com self-hosted | For booking links |
+| `chatwoot` (optional profile, Addendum B) | Chatwoot self-hosted | Website chat widget that creates inquiries (SL-05) |
 
 ### Server requirements
 
@@ -661,12 +847,20 @@ The backend exposes a versioned REST API under `/api/v1`, documented automatical
 | Analytics | `GET /analytics/overview`, `GET /analytics/tenders`, `GET /analytics/pipeline`, `GET /analytics/outreach`, `GET /export/{entity}.csv` |
 | Notifications and audit | `GET /notifications`, `POST /notifications/{id}/read`, `GET /audit` |
 | Health | `GET /health` (DB, Redis, AI providers, workers) |
+| Win/Loss (M10) | `/debriefs`, `/competitors`, `/winloss/*` |
+| Client Growth (M11) | `/client-projects`, `/client-health`, `/nps` (including a public token endpoint, NFR-16), `/references` |
+| Response Library (M12) | `/response-library/*`, `/questionnaires/*` (upload, autofill, export) |
+| International Tender Radar (M13) | `/markets/checklists` |
+| Instant Lead Response (M14) | `/inquiries/{id}/timings` |
+| Referrals and Partners (M15) | `/referrals`, `/partners` |
+| Ask Radar (M16) | `/ask` (chat) |
+| Pricing Intelligence (M17) | `/effort-actuals`, `/pricing/*` |
 
 ### UI screens
 
 | Screen | Contents |
 | --- | --- |
-| Home ("Today") | My tasks due, new high-score tenders, deadlines this week, new inquiries, proposals near SLA, regulatory items to act on |
+| Home ("Today") | My tasks due, new high-score tenders, deadlines this week, new inquiries, proposals near SLA, regulatory items to act on; with Addendum B also overdue debriefs (WL-01) and inquiries without first contact (SL-02) |
 | Tenders list | Filterable table (score, sector, agency, closing date, stage) with score colour and days-left badge; saved views |
 | Tender detail | Extracted fields, original documents, AI score and reasons, Go/No-Go panel, checklist, timeline, linked account |
 | Tender board | Kanban by stage with closing dates |
@@ -682,6 +876,14 @@ The backend exposes a versioned REST API under `/api/v1`, documented automatical
 | KB coverage report | Per sector: number of services, case studies and products, with a warning for sectors that have none (SEC-05) |
 | Analytics | Dashboards from AN-01 |
 | Admin | Users, sources with health status, job monitor, mailboxes, notification channels, AI models, audit log; Admin → Sectors (keywords, owners, active flag) and Admin → Account types |
+| Win/Loss (M10) | Win/Loss dashboard and debrief form |
+| Clients (M11) | Client health, projects, renewals |
+| Response Library (M12) | Response Library and Questionnaire workspace |
+| Tenders, international (M13) | International filters on Tenders |
+| Speed to lead (M14) | Speed-to-lead widget |
+| Referrals and Partners (M15) | Referrals and Partners |
+| Ask Radar (M16) | Ask Radar chat panel |
+| Pricing (M17) | Pricing reports |
 
 UI rules: clean admin layout with a left sidebar, light and dark themes, tables with column sorting and filtering, keyboard search (Ctrl+K), every AI-generated field marked with an "AI" badge, and confirmation dialogs before any outbound send.
 
@@ -706,6 +908,7 @@ The system must be secure enough to hold client NDAs and bank contacts, reliable
 | NFR-13 | Usability | Works on desktop browsers and is usable on mobile for alerts, approvals and quick updates. |
 | NFR-14 | Localisation | Time zone Asia/Karachi for all schedules and displays; currencies PKR and USD; Urdu text is stored and displayed correctly (UTF-8, right-to-left where needed). |
 | NFR-15 | Portability | The whole system starts on a fresh Ubuntu server with `make setup` and `docker compose up -d`, following `README.md`. |
+| NFR-16 | Security | The public NPS form and any public token endpoint are rate-limited, accept only signed single-use tokens, and expose no other data. |
 
 ## 12. Delivery phases and acceptance criteria
 
@@ -719,6 +922,10 @@ Phase 0 (Weeks 1-2)  Foundation: Docker, auth, roles, jobs, Knowledge Base, LLM 
   -> Phase 3 (Weeks 11-13) Architect Assist: inbound, briefs, NDA, transcripts, proposals, SLA
   -> Phase 4 (Weeks 14-15) Product Lane + Content Studio
   -> Phase 5 (Week 16)     Analytics + hardening, go-live
+  -> Pilot gate (4-6 weeks) Real users; pilot report reviewed before any Addendum B work
+  -> Phase 6 (about 4 weeks) Win/Loss, Client Growth, Instant Lead Response (M10, M11, M14)
+  -> Phase 7 (about 5 weeks) Response Library, International Tender Radar (M12, M13)
+  -> Phase 8 (about 4 weeks) Referrals and Partners, Ask Radar, Pricing Intelligence (M15, M16, M17)
 Each arrow is a review gate: acceptance criteria must pass first.
 ```
 
@@ -782,6 +989,34 @@ Each phase ends with a demo to management on real data, then the next phase star
 - [ ] All NFR checks pass: security review, backup restore test, performance targets, test coverage.
 - [ ] `README.md` and `docs/RUNBOOK.md` let a new admin install, back up, restore and add a source adapter without help.
 
+### Pilot gate (4–6 weeks after Phase 5)
+
+The system runs with real users for 4 to 6 weeks after Phase 5. No Addendum B work starts until the pilot report is reviewed.
+
+### Phase 6: Win/Loss, Client Growth and Instant Lead Response (WL, CG, SL), about 4 weeks
+
+- [ ] Moving a tender or opportunity to Won or Lost creates a debrief task; the debrief form saves reasons, competitor and prices; overdue debriefs show on Today.
+- [ ] Win/Loss dashboard shows win rate by sector, source and competitor on seeded data; Go/No-Go shows history for the same agency.
+- [ ] A Won opportunity creates a client project; a go-live without support contract after 14 days creates a task; renewals alert at 60 and 30 days.
+- [ ] Client health scores compute nightly with visible reasons; NPS public form works with a signed single-use token and stores the response.
+- [ ] Reference consent is enforced: a reference without valid consent cannot be inserted into a proposal or bid.
+- [ ] Speed to lead is recorded for every inquiry; escalation alerts fire at 15 and 60 business minutes.
+- [ ] With `AUTO_ACK_ENABLED=false` nothing is sent. With it true and an approved template, exactly one acknowledgement is sent within 2 minutes (tested with mock SMTP), not repeated within 30 days, and logged.
+
+### Phase 7: Response Library and International Tender Radar (RL, IR), about 5 weeks
+
+- [ ] Q&A pairs are extracted from a sample past proposal and questionnaire as drafts and can be approved.
+- [ ] A sample XLSX and a sample DOCX questionnaire are autofilled with confidence levels and exported in their original layout; low-confidence items are flagged.
+- [ ] An answer linked to an expired certificate is flagged and blocked from autofill.
+- [ ] At least 3 international sources run (or are ingested via email alerts) with fixture tests; tenders show country, funding agency and method; an Arabic sample is translated with the original kept.
+- [ ] Deadlines from other time zones display correctly in PKT.
+
+### Phase 8: Referrals and Partners, Ask Radar and Pricing Intelligence (RP, AR, PI), about 4 weeks
+
+- [ ] Opportunities record detailed source; referrals and partners can be created and linked; source dashboard shows pipeline and revenue by source.
+- [ ] Ask Radar answers 10 scripted questions correctly from seeded data, cites records, says "no data" when appropriate, and role tests prove a BD Executive cannot see proposal content or confidential records through it.
+- [ ] Effort actuals can be entered or imported; estimate-vs-actual report and tender price benchmarks show on seeded data.
+
 ## 13. Instructions for the AI coding agent
 
 Build one phase at a time, keep everything free and self-hosted, and stop for human review when a phase's acceptance criteria pass.
@@ -793,7 +1028,7 @@ Build one phase at a time, keep everything free and self-hosted, and stop for hu
 3. Never add a paid service, paid tier or SaaS subscription (constraint C1). The Gemini and Groq free tiers are the only allowed external APIs. If something seems to need one, stop and write the question in `docs/DECISIONS.md`.
 4. Every external website is an adapter in `backend/app/adapters/` implementing a common interface (`fetch_list`, `fetch_detail`, `parse`). No site-specific code outside adapters. Document each adapter in `docs/ADAPTERS.md`.
 5. Every AI call goes through `LLMService` with a prompt file and a Pydantic schema (Section 7). No direct calls to Gemini or Groq elsewhere; every call passes the rate limiter and the Redactor.
-6. Nothing is sent outside the company (email, message, webhook to a client) without an approval record, except approved sequence steps.
+6. Nothing is sent outside the company (email, message, webhook to a client) without an approval record, except approved sequence steps and the SL-03 auto-acknowledgement (Director-approved fixed template, off by default).
 7. Write tests with the code: unit tests for services, API tests per role, adapter tests with saved fixtures. Do not call live websites in tests.
 8. Use Alembic for every schema change. Provide seed data: an admin user, sample knowledge-base items for NovuLabs, sample accounts and sample tenders.
 9. Keep `README.md`, `.env.example`, `docs/RUNBOOK.md` and `docs/DECISIONS.md` up to date in the same commit as the change.
@@ -854,6 +1089,10 @@ The biggest risks are source websites changing, slow AI on CPU-only hardware, an
 | Team keeps working in WhatsApp and email | Empty CRM | Inbound auto-capture, email logging, a daily "Today" screen, Telegram alerts, management uses the dashboards in reviews |
 | Single server failure | Downtime, data loss | Nightly backups to a second disk, tested restore, documented runbook |
 | Some sectors have no case studies, so AI scores them low | Good leads in new sectors are ranked low or missed | KB coverage report (SEC-05) shows the gaps, and management fills them with services and case studies |
+| Team skips debriefs | Win/Loss data is too thin to learn from | Mandatory debrief tasks, overdue debriefs on the Today screen, Director review (WL-01) |
+| Auto-acknowledgement seen as spam or wrong | Damaged first impression with a new lead | Off by default, fixed approved template, once per 30 days, audit log (SL-03) |
+| Ask Radar leaks data across roles | Users see records their role may not read | Read-only tools with the same permission checks as the API; role tests (AR-02) |
+| International portals change terms or need login | International tenders missed | Terms check per source, manual add and email-alert ingestion (IR-01, IR-05) |
 
 ### Assumptions
 
@@ -872,12 +1111,15 @@ The biggest risks are source websites changing, slow AI on CPU-only hardware, an
 - [ ] Which mailboxes may be used for product outreach, and what daily limit is acceptable?
 - [ ] Which notification channel does the team prefer: Telegram, Slack or email?
 - [ ] Which 3–5 sectors should get signal sources first?
+- [ ] Which countries to target first (UAE, Saudi Arabia, UK, other)?
+- [ ] Referral reward policy (amount, when paid)?
 
 ### Glossary
 
 | Term | Meaning |
 | --- | --- |
 | ABM | Account-based marketing: treating each high-value account as a market of one |
+| ADB | Asian Development Bank |
 | AML/CFT | Anti-money laundering and countering the financing of terrorism |
 | BRD | Business Requirements Document |
 | e-PADS | Pakistan's electronic public procurement system |
@@ -887,6 +1129,11 @@ The biggest risks are source websites changing, slow AI on CPU-only hardware, an
 | ICP | Ideal customer profile |
 | LLM | Large language model |
 | MFB / NBFC / DFI | Microfinance bank / non-bank financial company / development finance institution |
+| NPS | Net Promoter Score: a client's 0–10 answer to "How likely are you to recommend us?" |
+| QCBS / CQS | Quality- and cost-based selection / selection based on consultants' qualifications (donor procurement methods) |
+| RFP | Request for proposal |
+| Speed to lead | Time from an inquiry arriving to the first human contact |
+| UNGM | United Nations Global Marketplace, the UN's procurement portal |
 | Gemini API / Groq | Hosted AI services with free tiers: Gemini is the main AI provider; Groq is the fallback and runs Whisper transcription |
 | PPRA | Public Procurement Regulatory Authority |
 | RAG | Retrieval-augmented generation: giving the AI relevant documents as context |

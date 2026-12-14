@@ -2,6 +2,26 @@
 
 Every decision or assumption made while building, as required by BRD Section 1 and Section 13 (rule 11). Newest phase first. Each entry gives the decision, the reason, and the requirement it relates to.
 
+## Addendum B merged into the BRD (2026-12-14)
+
+`docs/BRD-addendum-B-growth-modules.md` is merged as BRD Section 6.11 (BRD version 1.2), with every B.11 change applied. No code yet: by Section 12, Addendum B work starts only after the pilot gate. Existing requirement IDs are unchanged; NFR-16 and 51 module IDs (WL, CG, RL, IR, SL, RP, AR, PI) are new. Conflicts found while merging were settled as below (Section 13 rule 11); management may overrule any of them.
+
+| # | Decision | Why |
+| --- | --- | --- |
+| D-169 | "Out of scope" keeps accounting, invoicing and delivery management out. Addendum B adds only light client-project records, monthly effort hours and a manual overdue-invoice flag. The public NPS form and the web-form webhook are the only public pages. | CG-01, CG-02, CG-05 and PI-01 seemed to contradict Section 3. |
+| D-170 | Section 13 rule 6 lists the SL-03 auto-acknowledgement as a second exception, matching the new C6. | The rule still named only approved sequence steps. |
+| D-171 | Ask Radar has no tool that returns proposal content, for any role; only proposal status, dates and SLA. The BD Executive's read access to proposals through the normal screens is unchanged. | The Phase 8 criterion says a BD Executive cannot see proposal content through Ask Radar, but the matrix (and the code) let BD Executives read proposals. |
+| D-172 | Permission cells B.11 left open: Bid Coordinator writes to the Response Library; Architect, BD Executive and Bid Coordinator read Pricing Intelligence; Project Manager reads Knowledge base, Account Map and Analytics. | Bid Coordinators build bid packs and questionnaires (TR-09, RL-03); estimators need PI-03 and PI-04; PMs need the accounts behind their projects. |
+| D-173 | The table for CG-06 is `client_references`. | `references` is a reserved word in PostgreSQL. |
+| D-174 | IR-03's procurement method uses the existing `tenders.method` column. Speed-to-lead timings are columns on `inquiries`, not a separate table. `tender_awards` gets `competitor_id`. | Avoids a duplicate column; one row per inquiry needs no extra table; WL-03 links awards to competitors. |
+| D-175 | Opportunities keep the stages in AM-05. Cancelled and Not pursued are tender stages; an opportunity that ends without a decision is closed as Lost with reason "Client cancelled" or "Other", which starts its debrief. | WL-01 named stages that opportunities do not have. |
+| D-176 | One source list for opportunities everywhere: inbound, tender, regulatory, signal, referral, partner, outreach, event (AM-05 plus RP-01), with details in `source_detail`. | AM-05, RP-01 and WL-04 each gave a different list. |
+| D-177 | TR-12 stays P3 for automatic capture, but manual entry of award results is built in Phase 6 at the latest. | WL-03 (P1) and PI-04 (P2) depend on award records. |
+| D-178 | `ask_radar` is a loop of schema-validated JSON steps (`{"tool", "args"}` or `{"answer", "sources"}`), not a provider's function-calling API. | Works with Gemini and Groq alike and keeps LLM service rule 7 (strict JSON with a schema). |
+| D-179 | SL-03: when no architect is assigned yet, the template's fallback text is used. The acknowledgement ignores the outreach sending window but counts towards the mailbox's daily limit. | The ack must go within 2 minutes, at any hour (SL-04), without overloading a mailbox. |
+| D-180 | `winloss_analyze` leaves out debriefs of confidential records. | Section 7: confidential records are not sent to free-tier AI. |
+| D-181 | G13 (share of revenue from referrals and partners) has no fixed target: baseline first, then tracked quarterly. The impact text of the four new risks was written while merging. | B.11 gave neither. |
+
 ## Review fixes (2026-12-13)
 
 Fixes from management's consolidated review of Phases 3, 4 and 5. No new features.
