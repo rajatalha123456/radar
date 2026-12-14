@@ -72,7 +72,7 @@ make seed                       # admin user, sample knowledge base, tender sour
 
 ### Local development without Docker (Windows, macOS, Linux)
 
-For development only. `backend/scripts/dev_services.py` starts an embedded PostgreSQL 16 + pgvector (the `pgserver` dev dependency, data in `.localdev/pg`). It reuses a Redis already listening on 127.0.0.1:6379 (Redis or Memurai), or else starts an in-memory Redis-compatible server. It writes `backend/.env` with development defaults (admin `admin@novulabs.net` / `Admin-Local-12345`, `COOKIE_SECURE=false`, Redis database 1). After the first run it only updates `DATABASE_URL`, because the Postgres port changes on every start. Your own keys and settings in that file are kept.
+For development only. `backend/scripts/dev_services.py` starts an embedded PostgreSQL 16 + pgvector (the `pgserver` dev dependency, data in `.localdev/pg`). It reuses a Redis already listening on 127.0.0.1:6379 (Redis or Memurai), or else starts an in-memory Redis-compatible server. It writes `backend/.env` with development defaults (admin `admin@novulabs.net`, whose password is the `ADMIN_PASSWORD` value in that file, `COOKIE_SECURE=false`, Redis database 1; every variable is described in `.env.example`). The password must be changed at first login. After the first run it only updates `DATABASE_URL`, because the Postgres port changes on every start. Your own keys and settings in that file are kept.
 
 Run each command from `backend/` in its own terminal (Windows paths shown):
 
