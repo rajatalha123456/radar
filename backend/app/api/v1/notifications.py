@@ -12,7 +12,7 @@ from app.core.errors import NotFound
 from app.core.permissions import Area, Level
 from app.models.core import Notification, User
 from app.schemas.common import Page
-from app.schemas.system import NotificationOut, TestNotificationIn
+from app.schemas.system import NotificationOut, TestAlertResult, TestNotificationIn
 from app.services import notification_service
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
@@ -77,6 +77,13 @@ def mark_all_read(user: CurrentUser, db: DB) -> None:
         .values(read_at=utcnow())
     )
     db.commit()
+
+
+@router.post("/test-me", response_model=list[TestAlertResult])
+def send_test_to_me(user: CurrentUser, db: DB) -> list[TestAlertResult]:
+    """ENG-06: "Send test alert". Sent now on in-app, e-mail and Telegram; each channel says
+    whether it worked, so a user finds a wrong chat id or a mail problem in one click."""
+    return [TestAlertResult(**r) for r in notification_service.send_test_alert(db, user)]
 
 
 @router.post("/test", response_model=list[NotificationOut], status_code=201)

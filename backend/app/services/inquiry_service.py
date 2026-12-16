@@ -328,6 +328,30 @@ def update_status(db: Session, inquiry: Inquiry, status: str) -> Inquiry:
     return inquiry
 
 
+def mark_first_contact(
+    db: Session, inquiry: Inquiry, user: User, at: datetime | None = None
+) -> Inquiry:
+    """ENG-05: store when NovuLabs first contacted the lead. The first press counts: pressing
+    again does not move the time, so the measured speed cannot be improved afterwards."""
+    if inquiry.first_contact_at is not None:
+        return inquiry
+    now = utcnow()
+    when = at or now
+    if when.tzinfo is None:
+        raise AppError("Give the time with a time zone", code="validation_error")
+    if when > now + timedelta(minutes=5):
+        raise AppError("The first contact cannot be in the future", code="validation_error")
+    if when < inquiry.received_at:
+        raise AppError(
+            "The first contact cannot be before the inquiry was received",
+            code="validation_error",
+        )
+    inquiry.first_contact_at = when
+    inquiry.first_contact_by = user.id
+    db.commit()
+    return inquiry
+
+
 def reply_draft(db: Session, inquiry: Inquiry) -> str:
     """Text the architect can copy into their reply (never sent by the system, C6)."""
     architect = (

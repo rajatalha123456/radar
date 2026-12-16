@@ -56,6 +56,8 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     smtp_from: str = "Novu Deal Radar <noreply@novulabs.net>"
     smtp_starttls: bool = True
+    # Implicit TLS (port 465, the cPanel / Hostidium default). Off = plain + STARTTLS (587).
+    smtp_ssl: bool = False
     telegram_bot_token: str | None = None
     slack_webhook_url: str | None = None
     whatsapp_enabled: bool = False

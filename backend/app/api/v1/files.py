@@ -12,6 +12,7 @@ from app.core.errors import Forbidden, NotFound
 from app.core.permissions import Area, Level, has_permission
 from app.models.assist import Meeting, Nda, ProposalVersion
 from app.models.core import StoredFile
+from app.services import feedback_service
 from app.services.file_service import absolute_path
 
 
@@ -39,6 +40,10 @@ def download(file_id: uuid.UUID, user: CurrentUser, db: DB) -> FileResponse:
     stored = db.get(StoredFile, file_id)
     if stored is None:
         raise NotFound("File not found")
+    if feedback_service.is_screenshot(db, file_id) and not has_permission(
+        user.roles, Area.SETTINGS, Level.R
+    ):
+        raise Forbidden("Requires R on settings")
     if _assist_file(db, file_id) and not has_permission(user.roles, Area.ARCHITECT_ASSIST, Level.R):
         raise Forbidden("Requires R on architect_assist")
     path = absolute_path(stored)

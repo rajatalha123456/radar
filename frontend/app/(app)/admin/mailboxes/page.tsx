@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus, RefreshCw } from "lucide-react";
+import { Pencil, Plus, PlugZap, RefreshCw } from "lucide-react";
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +14,7 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { api } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { can } from "@/lib/permissions";
+import type { SmtpStatus } from "@/lib/pilot";
 import { formatDateTime } from "@/lib/utils";
 
 type Mailbox = {
@@ -143,6 +144,56 @@ function MailboxForm({ box, onDone }: { box?: Mailbox; onDone: () => void }) {
   );
 }
 
+// Alert e-mail (ENG-02): the SMTP account from the server's .env, with a test that names the
+// problem in plain words (wrong password, wrong port, hourly limit).
+function SmtpCard({ canWrite }: { canWrite: boolean }) {
+  const qc = useQueryClient();
+  const status = useQuery({ queryKey: ["smtp-status"], queryFn: () => api<SmtpStatus>("/mail/smtp") });
+  const test = useMutation({
+    mutationFn: () => api<{ ok: boolean; message: string }>("/mail/smtp/test", { method: "POST" }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["smtp-status"] }),
+  });
+  const s = status.data;
+  return (
+    <Card className="mb-4">
+      <CardContent className="grid gap-3 pt-5 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="font-semibold">Alert e-mail (SMTP)</h2>
+          {s ? (
+            s.configured ? (
+              <Badge variant="success">Set up</Badge>
+            ) : (
+              <Badge variant="destructive">SMTP_HOST missing</Badge>
+            )
+          ) : null}
+          {canWrite ? (
+            <Button size="sm" variant="outline" className="ml-auto" onClick={() => test.mutate()} disabled={test.isPending || !s?.configured}>
+              <PlugZap /> Send test e-mail to me
+            </Button>
+          ) : null}
+        </div>
+        {s?.configured ? (
+          <p className="text-muted-foreground">
+            {s.host}:{s.port} ({s.security === "ssl" ? "SSL" : s.security === "starttls" ? "STARTTLS" : "no encryption"}), from{" "}
+            <code>{s.sender}</code>. Login {s.username_set && s.password_set ? "set" : "not set"}. Alerts per hour: {s.sent_last_hour} of{" "}
+            {s.alerts_per_hour}
+            {s.waiting ? `, ${s.waiting} waiting for the next hour` : ""}.
+          </p>
+        ) : (
+          <p className="text-muted-foreground">Set SMTP_HOST, SMTP_PORT, SMTP_USERNAME and SMTP_PASSWORD in the server .env, then restart the API and worker.</p>
+        )}
+        {s?.last_failure ? (
+          <p className="text-destructive" role="alert">
+            Last failure ({formatDateTime(s.last_failure.at)}): {s.last_failure.error}
+          </p>
+        ) : null}
+        {test.isSuccess ? <p role="status">{test.data.message}</p> : null}
+        <ErrorText error={test.error} />
+      </CardContent>
+    </Card>
+  );
+}
+
 // Mailboxes (AM-09): read-only IMAP polling that logs e-mails with known contacts as interactions.
 export default function MailboxesPage() {
   const qc = useQueryClient();
@@ -152,6 +203,10 @@ export default function MailboxesPage() {
   const boxes = useQuery({ queryKey: ["mailboxes"], queryFn: () => api<Mailbox[]>("/mailboxes") });
   const poll = useMutation({
     mutationFn: (id: string) => api<Record<string, number>>(`/mailboxes/${id}/poll`, { method: "POST" }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["mailboxes"] }),
+  });
+  const testBox = useMutation({
+    mutationFn: (id: string) => api<{ ok: boolean; message: string }>(`/mailboxes/${id}/test`, { method: "POST" }),
     onSettled: () => qc.invalidateQueries({ queryKey: ["mailboxes"] }),
   });
   const refresh = () => {
@@ -171,7 +226,14 @@ export default function MailboxesPage() {
           ) : null
         }
       />
+      <SmtpCard canWrite={canWrite} />
       <ErrorText error={boxes.error ?? poll.error} />
+      {testBox.isSuccess ? (
+        <p className="mb-3 text-sm" role="status">
+          {testBox.data.message}
+        </p>
+      ) : null}
+      <ErrorText error={testBox.error} />
       {poll.data ? (
         <p className="mb-3 text-sm" role="status">
           Poll finished: {Object.entries(poll.data).map(([k, n]) => `${n} ${k}`).join(", ")}.
@@ -217,6 +279,9 @@ export default function MailboxesPage() {
                     <TD>
                       {canWrite ? (
                         <div className="flex gap-1">
+                          <Button size="icon" variant="ghost" aria-label={`Test connection to ${b.email}`} title="Test the login without reading mail" disabled={testBox.isPending} onClick={() => testBox.mutate(b.id)}>
+                            <PlugZap />
+                          </Button>
                           <Button size="icon" variant="ghost" aria-label={`Poll ${b.email} now`} disabled={poll.isPending} onClick={() => poll.mutate(b.id)}>
                             <RefreshCw />
                           </Button>

@@ -63,6 +63,11 @@ class Inquiry(Base):
     brief_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(20), default="new", server_default="new", index=True)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Speed to lead before Phase 6 (ENG-05): when someone at NovuLabs first contacted the lead.
+    first_contact_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    first_contact_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
     # Same form post or e-mail twice is stored once.
     dedupe_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
 

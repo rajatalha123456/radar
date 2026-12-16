@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Plus, RefreshCw } from "lucide-react";
+import { ExternalLink, PhoneCall, Plus, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -18,6 +18,7 @@ import { api } from "@/lib/api";
 import { aiStepLabel, channelLabel, INQUIRY_CHANNELS, INQUIRY_STATUSES, type Inquiry } from "@/lib/assist";
 import { useMe } from "@/lib/auth";
 import { can } from "@/lib/permissions";
+import { formatElapsed, leadElapsed, SLOW_LEAD_MINUTES } from "@/lib/pilot";
 import { formatDateTime } from "@/lib/utils";
 
 type Page<T> = { items: T[]; total: number; page: number; page_size: number };
@@ -80,6 +81,18 @@ function NewInquiry({ onDone }: { onDone: (i: Inquiry) => void }) {
   );
 }
 
+// Speed to lead (ENG-05): time to first contact, or how long the lead has waited so far.
+function ContactTime({ inquiry }: { inquiry: Inquiry }) {
+  const wait = leadElapsed(inquiry.received_at, inquiry.first_contact_at);
+  if (wait.contacted) return <Badge variant="success">{formatElapsed(wait.minutes)}</Badge>;
+  if (inquiry.status === "closed") return <span className="text-muted-foreground">—</span>;
+  return (
+    <Badge variant={wait.minutes > SLOW_LEAD_MINUTES ? "destructive" : "warning"} title="Waiting, not contacted yet">
+      Waiting {formatElapsed(wait.minutes)}
+    </Badge>
+  );
+}
+
 function InquiryDetail({ inquiry, canWrite }: { inquiry: Inquiry; canWrite: boolean }) {
   const qc = useQueryClient();
   const architects = useQuery({ queryKey: ["architects"], queryFn: () => api<Architect[]>("/inquiries/architects") });
@@ -92,6 +105,12 @@ function InquiryDetail({ inquiry, canWrite }: { inquiry: Inquiry; canWrite: bool
     mutationFn: () => api<Inquiry>(`/inquiries/${inquiry.id}/brief`, { method: "POST" }),
     onSuccess: refresh,
   });
+  // ENG-05: the first press stores the time; pressing again changes nothing.
+  const contact = useMutation({
+    mutationFn: () => api<Inquiry>(`/inquiries/${inquiry.id}/first-contact`, { method: "POST", body: {} }),
+    onSuccess: refresh,
+  });
+  const wait = leadElapsed(inquiry.received_at, inquiry.first_contact_at);
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <div className="grid content-start gap-3 text-sm">
@@ -128,7 +147,22 @@ function InquiryDetail({ inquiry, canWrite }: { inquiry: Inquiry; canWrite: bool
             </Field>
           </div>
         ) : null}
-        <ErrorText error={patch.error ?? rerun.error} />
+        <ErrorText error={patch.error ?? rerun.error ?? contact.error} />
+        <div className="flex flex-wrap items-center gap-2">
+          {wait.contacted ? (
+            <p className="text-sm" data-testid="first-contact-done">
+              First contact made after <strong>{formatElapsed(wait.minutes)}</strong>
+              {inquiry.first_contact_by_name ? ` by ${inquiry.first_contact_by_name}` : ""} (
+              {formatDateTime(inquiry.first_contact_at)}).
+            </p>
+          ) : canWrite ? (
+            <Button size="sm" onClick={() => contact.mutate()} disabled={contact.isPending}>
+              <PhoneCall /> First contact made
+            </Button>
+          ) : (
+            <p className="text-sm text-muted-foreground">Not contacted yet.</p>
+          )}
+        </div>
         <div className="flex flex-wrap gap-2">
           {inquiry.opportunity_id ? (
             <Button asChild size="sm">
@@ -223,6 +257,7 @@ export default function InquiriesPage() {
               <THead>
                 <TR className="hover:bg-transparent">
                   <TH>Received</TH>
+                  <TH>Contact</TH>
                   <TH>From</TH>
                   <TH>Account</TH>
                   <TH>Channel</TH>
@@ -237,6 +272,9 @@ export default function InquiriesPage() {
                   return [
                     <TR key={i.id} className="cursor-pointer" onClick={() => setOpen(open === i.id ? null : i.id)} data-testid="inquiry-row">
                       <TD>{formatDateTime(i.received_at)}</TD>
+                      <TD>
+                        <ContactTime inquiry={i} />
+                      </TD>
                       <TD dir="auto">{i.name ?? i.email ?? i.phone}</TD>
                       <TD dir="auto">{i.account_name}</TD>
                       <TD>{channelLabel(i.channel)}</TD>
@@ -248,7 +286,7 @@ export default function InquiriesPage() {
                     </TR>,
                     open === i.id ? (
                       <TR key={`${i.id}-detail`} className="hover:bg-transparent">
-                        <TD colSpan={7}>
+                        <TD colSpan={8}>
                           <InquiryDetail inquiry={i} canWrite={canWrite} />
                         </TD>
                       </TR>

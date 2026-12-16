@@ -228,7 +228,7 @@ def test_email_channel_uses_smtp(make_user, monkeypatch) -> None:
         def __exit__(self, *a):
             return False
 
-        def starttls(self):
+        def starttls(self, **kw):
             sent.append("tls")
 
         def login(self, *a):

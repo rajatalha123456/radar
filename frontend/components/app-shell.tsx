@@ -12,6 +12,7 @@ import {
   CheckSquare,
   Contact,
   Kanban,
+  LineChart,
   Landmark,
   Mail,
   Megaphone,
@@ -25,6 +26,7 @@ import {
   Inbox,
   LogOut,
   Menu,
+  MessageSquareWarning,
   Moon,
   Radar,
   ScrollText,
@@ -39,6 +41,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { FeedbackButton } from "@/components/feedback-button";
 import { Loading } from "@/components/ui/feedback";
 import { api, ApiError } from "@/lib/api";
 import { useMe } from "@/lib/auth";
@@ -73,6 +76,8 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/admin/mailboxes", label: "Mailboxes", icon: Mail, area: "settings" },
   { href: "/admin/architect-assist", label: "Architect Assist", icon: FileSignature, area: "settings" },
   { href: "/admin/tender-quality", label: "Tender AI quality", icon: Gauge, area: "settings" },
+  { href: "/admin/usage", label: "Pilot usage", icon: LineChart, area: "settings" },
+  { href: "/admin/feedback", label: "Feedback", icon: MessageSquareWarning, area: "settings" },
   { href: "/admin/jobs", label: "Job monitor", icon: Activity, area: "settings" },
   { href: "/admin/ai", label: "AI usage", icon: Bot, area: "settings" },
   { href: "/admin/settings", label: "Settings", icon: Settings, area: "settings" },
@@ -147,6 +152,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (me?.must_change_password) router.replace(`/change-password?next=${encodeURIComponent(pathname)}`);
   }, [me, pathname, router]);
+
+  // ENG-04: tell the server which screen was opened (record ids are removed there).
+  const ready = !!me && !me.must_change_password;
+  useEffect(() => {
+    if (!ready) return;
+    api("/usage/views", { method: "POST", body: { path: pathname } }).catch(() => undefined);
+  }, [ready, pathname]);
 
   // Ctrl+K / Cmd+K: keyboard search (opens knowledge-base search).
   useEffect(() => {
@@ -224,6 +236,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <kbd className="ml-auto rounded border border-border px-1.5 text-xs">Ctrl K</kbd>
           </button>
           <div className="ml-auto flex items-center gap-1">
+            <FeedbackButton />
             <ThemeToggle />
             <Link href="/notifications" className="relative rounded-md p-2 hover:bg-muted" aria-label="Notifications">
               <Bell className="size-4" />

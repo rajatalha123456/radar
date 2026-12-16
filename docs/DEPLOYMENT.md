@@ -165,6 +165,10 @@ The pilot itself (users, daily and weekly work, data to load, metrics, report) i
 - [ ] Sample data removed or replaced; knowledge base loaded as in PILOT-PLAN.md Section 5
 - [ ] Tender and signal sources enabled one by one, after checking each site's terms and robots.txt (ADAPTERS.md)
 - [ ] First backup made and restore test `OK:`
+- [ ] Alert e-mail works: Admin → Mailboxes → **Send test e-mail to me** (RUNBOOK section 3); `info@` mailbox **Test connection** is green
+- [ ] Every pilot user pressed **Send test alert** in My profile and got a green line for each channel they use (ENG-06)
+- [ ] Uptime check installed in cron and tested by stopping the API for 10 minutes (RUNBOOK, Uptime check; ENG-07)
+- [ ] Data-safety check run with the production `.env`: no FAIL; report saved in `docs/pilot/` (RUNBOOK, Data-safety check; ENG-08)
 - [ ] A named owner for the daily check and one for user feedback
 
 The daily Admin check and the weekly work per role are in PILOT-PLAN.md Section 4.

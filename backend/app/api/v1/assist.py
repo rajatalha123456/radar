@@ -23,6 +23,7 @@ from app.models.core import StoredFile, User
 from app.schemas.assist import (
     Decision,
     ExportOut,
+    FirstContactIn,
     HolidayIn,
     HolidayOut,
     InquiryCreate,
@@ -71,6 +72,7 @@ MAX_DOC = 10 * 1024 * 1024
 # ------------------------------------------------------------------ helpers
 def _inquiry_out(db: DB, inquiries: list[Inquiry]) -> list[InquiryOut]:
     user_ids = {i.assigned_architect_id for i in inquiries if i.assigned_architect_id}
+    user_ids |= {i.first_contact_by for i in inquiries if i.first_contact_by}
     account_ids = {i.account_id for i in inquiries if i.account_id}
     names = (
         dict(db.execute(select(User.id, User.name).where(User.id.in_(user_ids))).all())
@@ -89,6 +91,7 @@ def _inquiry_out(db: DB, inquiries: list[Inquiry]) -> list[InquiryOut]:
             names.get(i.assigned_architect_id) if i.assigned_architect_id else None
         )
         item.account_name = accounts.get(i.account_id) if i.account_id else None
+        item.first_contact_by_name = names.get(i.first_contact_by) if i.first_contact_by else None
         out.append(item)
     return out
 
@@ -174,6 +177,15 @@ def update_inquiry(inquiry_id: uuid.UUID, body: InquiryUpdate, _: Writer, db: DB
         inquiry_service.reassign(db, inquiry, body.assigned_architect_id)
     if body.status is not None:
         inquiry_service.update_status(db, inquiry, body.status)
+    return _inquiry_out(db, [inquiry])[0]
+
+
+@router.post("/inquiries/{inquiry_id}/first-contact", response_model=InquiryOut)
+def first_contact(inquiry_id: uuid.UUID, body: FirstContactIn, user: Writer, db: DB) -> InquiryOut:
+    """ENG-05: "First contact made". The elapsed time since the inquiry came in is shown on
+    the Inquiries list and is the pilot's speed-to-lead figure."""
+    inquiry = inquiry_service.get_inquiry(db, inquiry_id)
+    inquiry_service.mark_first_contact(db, inquiry, user, body.at)
     return _inquiry_out(db, [inquiry])[0]
 
 

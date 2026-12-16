@@ -50,10 +50,40 @@ Changing `APP_SECRET_KEY` later logs everyone out and invalidates all two-factor
 
 ## 3. Notification channels
 
-- **Email:** set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `SMTP_FROM` for an existing mailbox.
-- **Telegram:** create a bot with @BotFather and put its token in `TELEGRAM_BOT_TOKEN`. Each user opens a chat with the bot and sends `/start`. To find their chat id, open `https://api.telegram.org/bot<TOKEN>/getUpdates` once. Users enter the id in **My profile**.
+- **Email (Hostidium / cPanel):** in cPanel create `radar@novulabs.net` (for alerts). Find its **Connect Devices / Mail Client Manual Settings** page: it lists the server name and ports. Put these in `.env`:
+
+  | Variable | Value |
+  | --- | --- |
+  | `SMTP_HOST` | the outgoing server, for example `mail.novulabs.net` |
+  | `SMTP_PORT` and `SMTP_SSL` / `SMTP_STARTTLS` | `465` with `SMTP_SSL=true` and `SMTP_STARTTLS=false`; or `587` with `SMTP_SSL=false` and `SMTP_STARTTLS=true` |
+  | `SMTP_USERNAME` | the full address, `radar@novulabs.net` |
+  | `SMTP_PASSWORD` | the mailbox password |
+  | `SMTP_FROM` | `Novu Deal Radar <radar@novulabs.net>` (must be that same mailbox) |
+
+  Then ask Hostidium for the **hourly sending limit**, and set **Admin → Settings → `mail` → `alerts_per_hour`** below it (default 50). Alerts over the limit wait and go out in the next hour; none are lost. In cPanel → **Email Deliverability**, SPF and DKIM must show valid, or alerts land in spam. Restart (`make up`), then open **Admin → Mailboxes**: the **Alert e-mail** card shows the setup, how much of the hourly limit is used, the last failure, and **Send test e-mail to me**.
+
+  What the Admin screens tell you when mail fails (ENG-02):
+
+  | Message starts with | Meaning and fix |
+  | --- | --- |
+  | Login failed: the username or password is wrong | Wrong `SMTP_USERNAME` / `SMTP_PASSWORD`, or the mailbox password was changed. Use the full address as the username. |
+  | Host not found | Typing error in the host name. |
+  | SSL/TLS failed, or the server closed the connection | Port and SSL setting do not match: 465 needs `SMTP_SSL=true`; 587 needs STARTTLS. |
+  | The server refused the sender or recipient | `SMTP_FROM` is not the logged-in mailbox, or the hourly limit is reached. |
+  | Could not connect | Wrong port, or the server firewall blocks outgoing mail ports (ask the provider). |
+
+  The text in brackets after the message is the raw error, for Hostidium support.
+- **Reading `info@novulabs.net` (inquiries):** put its password in `.env` (for example `MAILBOX_INFO_PASSWORD=...`), restart, then Admin → Mailboxes → add the mailbox (IMAP host and port 993, purpose "inquiries"). Use the **plug** button (**Test connection**): it logs in and opens the folders without reading any mail, and says plainly if the password is wrong. A wrong password also shows as **Last error** on the row and alerts the Admins once a day.
+- **Telegram:** a free bot that sends each user's alerts to their phone. Do this once for the company, then once per user.
+  1. In Telegram, open **@BotFather**, send `/newbot`, choose a name and a user name ending in `bot`. BotFather replies with a **token**.
+  2. Put it in `.env` as `TELEGRAM_BOT_TOKEN=...` and restart (`make up`).
+  3. Each pilot user opens the bot's chat, presses **Start** (or sends `/start`), and sends it any message such as `hello`.
+  4. To find the chat id, open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser and read `"chat":{"id":123456789,...}`: that number is the user's chat id. (Do this as the Admin only; the link contains the token, so do not share it.) A user can also message **@userinfobot**, which replies with their id.
+  5. The user opens **My profile → Notifications**, pastes the number into **Telegram chat id**, presses **Save preferences**, then **Send test alert**.
+
+  The **Send test alert** button (ENG-06) sends at once on in-app, e-mail and Telegram and lists the result for each channel: for example "You have not saved your Telegram chat id", "SMTP_HOST is not set on the server", or the mail server's own error. Each pilot user presses it once in Week 1; the pilot is ready when every user has a green line for each channel they want.
 - **Slack (optional):** an incoming webhook URL in `SLACK_WEBHOOK_URL`.
-- Check: **Admin → Settings → Send a test notification**, then look at the user's **Notifications** page. Failed deliveries show status `failed` with the error.
+- Check: **Admin → Settings → Send a test notification** (to any user), or the user's own **Send test alert**, then look at **Notifications**. Failed deliveries show status `failed` with the error.
 
 After changing `.env`, restart: `make up` (Compose recreates the changed containers).
 
@@ -89,7 +119,34 @@ Sectors and account types are data, not code (SEC-01..SEC-04). Adding one takes 
 
 1. Add the password to `.env` under a name of your choice, for example `MAILBOX_SALES_PASSWORD=...`, and restart: `make up`.
 2. In Admin → Mailboxes add the address, IMAP host and port (993) and that variable name. The password is never stored in the database.
-3. "Poll now" checks it. The first poll only records where to start; later polls (every 5 minutes) log e-mails with known contacts on the account timeline. Messages are only read, never changed.
+3. The plug button (**Test connection**) checks the login without reading mail; "Poll now" reads it. The first poll only records where to start; later polls (every 5 minutes) log e-mails with known contacts on the account timeline. Messages are only read, never changed.
+
+### Pilot support screens (docs/NEXT-STEPS.md)
+
+- **Report a problem** (button in the top bar on every page, ENG-03): any user writes what went wrong, optionally adds a PNG or JPEG screenshot, and sends. The Admins get a notification. **Admin → Feedback** lists every report with the page it came from; set the status (New, Triaged, Fixed, Won't fix) and an Admin note. Go through the list in the Monday pilot review. Screenshots may show client data: only Admins and Directors can open them.
+- **Pilot usage** (Admin → Pilot usage, ENG-04): per user and week (Monday to Sunday, Pakistan time): logins, active days, screens used, tenders reviewed, Go/No-Go decisions, inquiries handled and AI corrections, plus which screens are opened most. It is built from the audit log (logins and changes) and from screen views the app reports. Screen views are kept without record ids in the path and are not part of the audit log. Use it for the pilot report; the exit rule "4 of 5 working days" is the **Active days** column.
+- **Speed to lead** (ENG-05): on every inquiry, the person who first calls or writes to the lead presses **First contact made** (Inquiries → open the row). The list shows the time from "received" to first contact, or a **Waiting** badge (red after 1 hour) while nobody has contacted the lead. The first press counts and cannot be moved later; if the call happened before the inquiry was entered, the real time can be given through the API (`POST /inquiries/{id}/first-contact` with `{"at": "..."}`). **Pilot usage** shows the median time and the number contacted within an hour. The full Speed-to-Lead module stays in Phase 6.
+
+### Uptime check (ENG-07)
+
+`infra/uptime_check.py` runs on the server, outside Docker, so it still works when the app is down. Every 5 minutes it asks `/health`; when two checks in a row fail it e-mails the Admin once, and it sends one more e-mail when the site is green again. It needs only `python3` and reads `SMTP_*`, `ADMIN_EMAIL` and `APP_BASE_URL` from `/opt/novu/.env`. Install: `crontab -e` and add
+
+```
+*/5 * * * * python3 /opt/novu/infra/uptime_check.py >> /var/log/novu-uptime.log 2>&1
+```
+
+(`sudo touch /var/log/novu-uptime.log && sudo chown $USER /var/log/novu-uptime.log` first.) Test: run it once by hand (`python3 infra/uptime_check.py` prints `... ok HTTP 200`), then stop the API (`docker compose ... stop backend`) and wait 10 minutes: a "DOWN" e-mail arrives. Start it again: "Recovered" arrives. `/health` answers `503` when the database or Redis is down, no worker answers, or no AI provider works; a worker busy with a very long job can also look down for a few minutes, so open `/health` and read which part is `false` before acting.
+
+### Data-safety check (ENG-08)
+
+Before real data is loaded, and again before the pilot report, run on the server:
+
+```bash
+docker compose -f infra/docker-compose.yml exec backend python -m app.services.safety_check --out /data/safety.md
+docker compose -f infra/docker-compose.yml cp backend:/data/safety.md docs/pilot/data-safety-report.md
+```
+
+It writes nothing to the database. It checks production settings (secret key, secure cookies, no default passwords on any account, outreach sending off, webhook secret), the users (Admin count, roles, 2-step login for Admins), confidential records (none may have a stored AI answer; zero confidential accounts at a company serving banks is suspicious), the Redactor on a sample with a name, e-mail, phone, CNIC and amount, and that **every** API endpoint refuses a caller who is not logged in. The exit code is 1 if any check fails. Fix every FAIL, read every WARN, and attach the saved report to the pilot documents (`docs/pilot/`). The role-by-role route test and the confidential-AI tests run in CI against mocked providers (`pytest tests/test_route_security.py tests/test_confidential_ai.py`).
 
 ### Signals (Signals screen; Admin → Sources → Signal sources)
 
@@ -248,4 +305,7 @@ Take a backup before every upgrade.
 | No new tenders for days | Admin → Tender sources: check the last run and the job monitor; run it now and read the error |
 | Login says too many attempts | Wait 15 minutes, or clear: `docker compose ... exec redis redis-cli --scan --pattern 'auth:attempts:*' \| xargs redis-cli del` |
 | Unsubscribe link opens a wrong host | `APP_BASE_URL` in `.env` must be the public https address |
+| Alert e-mails do not arrive | Admin → Mailboxes → **Send test e-mail to me**: the answer names the problem (section 3). Then check SPF/DKIM in cPanel and the spam folder |
+| Alerts show "deferred" | The hourly e-mail limit (`mail.alerts_per_hour`) was reached; they go out within the next hours |
+| "DOWN" mail from the uptime check | Open `/health`; the part that is `false` is the cause (section 4, Uptime check) |
 | Cookies not kept over plain HTTP | `COOKIE_SECURE=true` needs HTTPS; see section 1 |

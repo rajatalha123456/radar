@@ -11,6 +11,7 @@ import { Field, Input } from "@/components/ui/input";
 import { api, type Me } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { roleLabel } from "@/lib/permissions";
+import type { TestAlertResult } from "@/lib/pilot";
 
 const EVENTS = [
   { key: "kb_doc_expiry", label: "Company document expiring", defaults: ["in_app", "email"] },
@@ -42,6 +43,10 @@ function NotificationPrefs({ me }: { me: Me }) {
         body: { telegram_chat_id: chatId || null, events },
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
+  });
+  // ENG-06: sent now, on every channel; each line says whether it worked and why not.
+  const testAlert = useMutation({
+    mutationFn: () => api<TestAlertResult[]>("/notifications/test-me", { method: "POST" }),
   });
   const toggle = (event: string, channel: string, on: boolean) =>
     setEvents({
@@ -93,11 +98,25 @@ function NotificationPrefs({ me }: { me: Me }) {
         </table>
         <ErrorText error={save.error} />
         {save.isSuccess ? <p className="text-sm text-success">Saved.</p> : null}
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Button onClick={() => save.mutate()} disabled={save.isPending}>
             Save preferences
           </Button>
+          <Button variant="outline" onClick={() => testAlert.mutate()} disabled={testAlert.isPending}>
+            Send test alert
+          </Button>
         </div>
+        <ErrorText error={testAlert.error} />
+        {testAlert.data ? (
+          <ul className="grid gap-1 text-sm" aria-label="Test alert results" data-testid="test-alert-results">
+            {testAlert.data.map((r) => (
+              <li key={r.channel} className={r.ok ? "text-success" : "text-destructive"}>
+                <strong>{r.channel.replace("_", "-")}:</strong> {r.message}
+              </li>
+            ))}
+            <li className="text-muted-foreground">Save your Telegram chat id first if Telegram says it is missing.</li>
+          </ul>
+        ) : null}
       </CardContent>
     </Card>
   );

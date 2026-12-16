@@ -16,7 +16,15 @@ from app.core.db import Base
 from app.core.logging import client_ip_var, current_user_id_var
 
 # Tables that are logs or derived data themselves; auditing them would only add noise.
-_SKIP_TABLES = {"audit_logs", "job_runs", "ai_results", "ai_usage", "kb_chunks", "notifications"}
+_SKIP_TABLES = {
+    "audit_logs",
+    "job_runs",
+    "ai_results",
+    "ai_usage",
+    "kb_chunks",
+    "notifications",
+    "page_views",
+}
 # Never copy these values into the audit log.
 _REDACT_COLUMNS = {"password_hash", "totp_secret"}
 # Derived or polling values (nightly warmth, mailbox poll position) would flood the log (D-88).

@@ -50,6 +50,9 @@ export type Inquiry = {
   brief_at: string | null;
   status: string;
   received_at: string;
+  /** Speed to lead (ENG-05): set by "First contact made". */
+  first_contact_at: string | null;
+  first_contact_by_name: string | null;
   created_at: string;
 };
 

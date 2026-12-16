@@ -137,6 +137,18 @@ Settings for running Playwright by hand against your own stack: `E2E_INQUIRY_SEC
 | `/health` for DB, Redis, AI providers, workers; JSON logs with request ids | NFR-11 | `app/api/v1/health.py`, `app/core/logging.py` |
 | Nightly backup, rotation, restore | NFR-08 | `infra/backup.sh`, `infra/restore.sh`, `docs/RUNBOOK.md` |
 
+## Pilot support (docs/NEXT-STEPS.md)
+
+| Area | Requirement IDs | Where |
+| --- | --- | --- |
+| Hostidium mail: SMTP over SSL or STARTTLS, plain-language mail errors, IMAP and SMTP test buttons, hourly limit for alert e-mail | ENG-02 | `app/services/mail_errors.py`, `app/services/mail_check_service.py`, `app/notifications/channels.py`, Admin → Mailboxes |
+| Report a problem / suggestion button, Admin feedback list | ENG-03 | `app/services/feedback_service.py`, `app/api/v1/pilot.py`, Admin → Feedback |
+| Pilot usage report (logins, active days, tenders reviewed, decisions, inquiries, AI corrections) | ENG-04 | `app/services/usage_service.py`, Admin → Pilot usage |
+| First contact made and elapsed time on inquiries | ENG-05 | `app/services/inquiry_service.py`, Inquiries |
+| Send test alert per user; Telegram guide | ENG-06 | `app/services/notification_service.py`, My profile, `docs/RUNBOOK.md` |
+| Uptime check by cron | ENG-07 | `infra/uptime_check.py` |
+| Data-safety report | ENG-08 | `app/services/safety_check.py` (`python -m app.services.safety_check`) |
+
 ## What Phase 1 delivers
 
 | Area | Requirement IDs | Where |

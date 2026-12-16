@@ -30,6 +30,7 @@ from app.models.outreach import (
     SequenceStep,
     Suppression,
 )
+from app.models.pilot import Feedback, PageView
 from app.models.regulatory import RegulatoryImpact, RegulatoryItem
 from app.models.sectors import AccountType, EntitySector, Sector, SectorOwner
 from app.models.tenders import (
@@ -52,7 +53,9 @@ __all__ = [
     "Contact",
     "EntitySector",
     "Interaction",
+    "Feedback",
     "Mailbox",
+    "PageView",
     "Opportunity",
     "ProductLead",
     "RegulatoryImpact",

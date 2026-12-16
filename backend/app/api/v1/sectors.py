@@ -29,7 +29,8 @@ from app.schemas.regulatory import (
     SectorOut,
     SectorUpdate,
 )
-from app.services import mailbox_service, sector_service
+from app.schemas.system import MailTestOut, SmtpStatusOut
+from app.services import mail_check_service, mailbox_service, sector_service
 
 router = APIRouter(tags=["sectors"])
 
@@ -160,9 +161,31 @@ def poll_mailbox(mailbox_id: uuid.UUID, _: SettingsWriter, db: DB) -> dict[str, 
         read, logged = mailbox_service.poll_mailbox(db, box)
     except Exception as exc:
         db.rollback()
-        box.last_error = f"{type(exc).__name__}: {exc}"[:2000]
+        box.last_error = mailbox_service.failure_message(box, exc)
         db.commit()
         raise AppError(
-            f"Could not read the mailbox: {box.last_error}", code="mailbox_error", status_code=502
+            f"Could not read the mailbox. {box.last_error}", code="mailbox_error", status_code=502
         ) from exc
     return {"read": read, "logged": logged}
+
+
+@router.post("/mailboxes/{mailbox_id}/test", response_model=MailTestOut)
+def test_mailbox(mailbox_id: uuid.UUID, _: SettingsWriter, db: DB) -> MailTestOut:
+    """ENG-02: log in over IMAP and open the folders; no message is read or changed."""
+    box = mailbox_service.get_mailbox(db, mailbox_id)
+    return MailTestOut(ok=True, message=mailbox_service.test_connection(db, box))
+
+
+# ------------------------------------------------------------------ alert e-mail (ENG-02)
+@router.get("/mail/smtp", response_model=SmtpStatusOut)
+def smtp_status(_: SettingsReader, db: DB) -> SmtpStatusOut:
+    """Alert e-mail settings from .env (never the password), the hourly limit and the last
+    failure, for Admin -> Mailboxes."""
+    return SmtpStatusOut.model_validate(mail_check_service.smtp_status(db))
+
+
+@router.post("/mail/smtp/test", response_model=MailTestOut)
+def smtp_test(user: SettingsWriter, db: DB) -> MailTestOut:
+    """ENG-02: send a test alert e-mail to the Admin now, without the queue, and say plainly
+    what failed (for example a wrong password)."""
+    return MailTestOut(ok=True, message=mail_check_service.send_test(db, user))

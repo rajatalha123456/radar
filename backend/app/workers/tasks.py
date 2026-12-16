@@ -50,10 +50,17 @@ def run_job(
         return str(run.id)
 
 
+DEFER_SECONDS = 600
+
+
 @celery_app.task(bind=True, max_retries=MAX_RETRIES, name="app.workers.tasks.deliver_notification")
 def deliver_notification(self: Task, notification_id: str) -> str:
     with get_sessionmaker()() as db:
         n = notification_service.deliver(db, uuid.UUID(notification_id))
+        if n.status == "deferred":
+            # Hourly e-mail limit (ENG-02): try again later; this is not a failure.
+            deliver_notification.apply_async(args=[notification_id], countdown=DEFER_SECONDS)
+            return n.status
         if n.status == "failed" and self.request.retries < MAX_RETRIES:
             n.status = "pending"
             db.commit()

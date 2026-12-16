@@ -22,6 +22,7 @@ from app.api.v1 import (
     jobs,
     kb,
     notifications,
+    pilot,
     pipeline,
     product_lane,
     regulatory,
@@ -157,6 +158,7 @@ def create_app() -> FastAPI:
         product_lane,
         content,
         analytics,
+        pilot,
     ):
         api.include_router(module.router)
     app.include_router(api)

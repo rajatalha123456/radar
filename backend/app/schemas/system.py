@@ -102,3 +102,36 @@ class AIRunOut(BaseModel):
     cached: bool
     retry_at: datetime | None
     errors: list[str]
+
+
+# ------------------------------------------------------------------ mail checks (ENG-02)
+class MailTestOut(BaseModel):
+    ok: bool
+    message: str
+
+
+class MailFailureOut(BaseModel):
+    at: datetime
+    error: str
+
+
+class SmtpStatusOut(BaseModel):
+    configured: bool
+    host: str | None
+    port: int
+    security: str  # ssl | starttls | none
+    sender: str
+    username_set: bool
+    password_set: bool
+    alerts_per_hour: int
+    sent_last_hour: int
+    waiting: int
+    last_failure: MailFailureOut | None
+
+
+class TestAlertResult(BaseModel):
+    __test__ = False  # not a pytest class
+
+    channel: str
+    ok: bool
+    message: str

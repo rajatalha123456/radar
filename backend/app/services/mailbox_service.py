@@ -30,7 +30,7 @@ from app.core.db import utcnow
 from app.core.errors import AppError, Conflict, NotFound
 from app.models.accounts import Contact, Interaction
 from app.models.mail import Mailbox
-from app.services import contact_service, notification_service
+from app.services import contact_service, mail_errors, notification_service
 
 log = logging.getLogger(__name__)
 
@@ -209,8 +209,52 @@ def log_message(db: Session, box: Mailbox, raw: bytes) -> list[Interaction]:
 def _ok(result: Any, what: str) -> list[Any]:
     status, data = result
     if status != "OK":
+        if what == "login":
+            raise AppError(
+                "Login failed: the username or password is wrong. Use the full e-mail address "
+                f"as the username and check the password in .env. (IMAP said: {data!r})"[:2000],
+                code="imap_error",
+            )
         raise AppError(f"IMAP {what} failed: {data!r}", code="imap_error")
     return list(data or [])
+
+
+def failure_message(box: Mailbox, exc: BaseException) -> str:
+    """What the Admin sees in "Last error" (ENG-02): what is wrong and what to check."""
+    if isinstance(exc, AppError):
+        return exc.message[:2000]
+    return mail_errors.describe(exc, "IMAP", box.imap_host, box.imap_port)[:2000]
+
+
+def test_connection(db: Session, box: Mailbox) -> str:
+    """Log in and open each folder read-only, without reading any message (ENG-02).
+    Returns a short summary; raises AppError with a clear message and saves it as last_error."""
+    password = os.environ.get(box.secret_ref)
+    try:
+        if not password:
+            raise AppError(
+                f"Environment variable {box.secret_ref} is not set on the server", code="no_secret"
+            )
+        if not box.imap_host:
+            raise AppError("The mailbox has no IMAP host", code="validation_error")
+        client = connect(box.imap_host, box.imap_port)
+        try:
+            _ok(client.login(box.username, password), "login")
+            counts = []
+            for folder in box.folders or ["INBOX"]:
+                data = _ok(client.select(folder, readonly=True), f"select {folder}")
+                counts.append(f"{folder}: {int(data[0]) if data and data[0] else 0} messages")
+        finally:
+            with contextlib.suppress(Exception):
+                client.logout()
+    except Exception as exc:
+        db.rollback()
+        box.last_error = failure_message(box, exc)
+        db.commit()
+        raise AppError(box.last_error, code="mailbox_error", status_code=502) from exc
+    box.last_error = None
+    db.commit()
+    return f"Logged in to {box.imap_host} as {box.username}. " + "; ".join(counts)
 
 
 def poll_mailbox(db: Session, box: Mailbox) -> tuple[int, int]:
@@ -319,7 +363,7 @@ def poll_all(db: Session) -> tuple[int, int]:
             read, logged = read + r, logged + n
         except Exception as exc:  # one broken mailbox must not stop the others
             db.rollback()
-            message = f"{type(exc).__name__}: {exc}"[:2000]
+            message = failure_message(box, exc)
             first_failure = box.last_error is None
             box.last_error = message
             box.last_polled_at = utcnow()

@@ -6,9 +6,10 @@ deliveries are queued as Celery tasks; a `dedupe_key` makes every alert idempote
 
 import uuid
 from collections.abc import Callable, Iterable
+from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.db import utcnow
@@ -43,6 +44,8 @@ EVENT_TYPES: dict[str, list[str]] = {
     "outreach_reply": ["in_app"],
     "content_review": ["in_app"],
     "weekly_digest": ["in_app", "email"],
+    "feedback": ["in_app"],
+    "health_down": ["in_app", "email", "telegram"],
 }
 CHANNELS = ("in_app", "email", "telegram", "slack", "whatsapp")
 
@@ -140,12 +143,37 @@ def notify_admins(db: Session, **kwargs: Any) -> None:
         notify(db, admin, **kwargs)
 
 
+def emails_last_hour(db: Session) -> int:
+    since = utcnow() - timedelta(hours=1)
+    return int(
+        db.scalar(
+            select(func.count(Notification.id)).where(
+                Notification.channel == "email",
+                Notification.status == "sent",
+                Notification.sent_at >= since,
+            )
+        )
+        or 0
+    )
+
+
+def email_hour_full(db: Session) -> bool:
+    """True when alert e-mails sent in the last hour reached `mail.alerts_per_hour` (ENG-02)."""
+    limit = int(settings_service.get(db, "mail").get("alerts_per_hour") or 0)
+    return limit > 0 and emails_last_hour(db) >= limit
+
+
 def deliver(db: Session, notification_id: uuid.UUID) -> Notification:
     """Send one queued external notification. Safe to call twice: sent ones are skipped."""
     n = db.get(Notification, notification_id)
     if n is None:
         raise LookupError(f"Notification {notification_id} not found")
     if n.status == "sent":
+        return n
+    if n.channel == "email" and email_hour_full(db):
+        n.status = "deferred"
+        n.error = "Hourly e-mail limit reached (Admin -> Settings -> mail); sent later"
+        db.commit()
         return n
     user = db.get(User, n.user_id)
     channel = channel_registry().get(n.channel)
@@ -158,3 +186,65 @@ def deliver(db: Session, notification_id: uuid.UUID) -> Notification:
         n.status, n.error = "failed", str(exc)[:1000]
     db.commit()
     return n
+
+
+def send_test_alert(db: Session, user: User) -> list[dict[str, Any]]:
+    """ENG-06: send a test alert to the user on every channel they can receive, right now (not
+    queued), and say per channel what happened, so a missing Telegram chat id or a wrong SMTP
+    password is seen at once. The in-app copy always works."""
+    results: list[dict[str, Any]] = []
+    enabled = settings_service.get(db, "notification_channels")
+    registry = channel_registry()
+    n = Notification(
+        user_id=user.id,
+        type="test",
+        title="Test alert from Novu Deal Radar",
+        body="If you can read this, this channel works.",
+        link="/notifications",
+        channel="in_app",
+        status="sent",
+        sent_at=utcnow(),
+    )
+    db.add(n)
+    results.append({"channel": "in_app", "ok": True, "message": "Shown in your notifications."})
+    for name in ("email", "telegram"):
+        channel = registry.get(name)
+        if not enabled.get(name, False) or channel is None:
+            results.append({"channel": name, "ok": False, "message": "Switched off by the Admin."})
+            continue
+        if not channel.is_configured():
+            hint = "SMTP_HOST" if name == "email" else "TELEGRAM_BOT_TOKEN"
+            results.append(
+                {"channel": name, "ok": False, "message": f"{hint} is not set on the server."}
+            )
+            continue
+        if name == "telegram" and not (user.notification_prefs or {}).get("telegram_chat_id"):
+            results.append(
+                {
+                    "channel": name,
+                    "ok": False,
+                    "message": "You have not saved your Telegram chat id (My profile).",
+                }
+            )
+            continue
+        copy = Notification(
+            user_id=user.id,
+            type="test",
+            title=n.title,
+            body=n.body,
+            link=n.link,
+            channel=name,
+            status="pending",
+        )
+        db.add(copy)
+        db.commit()
+        sent = deliver(db, copy.id)
+        results.append(
+            {
+                "channel": name,
+                "ok": sent.status == "sent",
+                "message": "Sent." if sent.status == "sent" else (sent.error or sent.status),
+            }
+        )
+    db.commit()
+    return results

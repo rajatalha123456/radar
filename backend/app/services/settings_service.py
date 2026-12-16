@@ -166,6 +166,10 @@ DEFAULTS: dict[str, Any] = {
         "max_document_pages": 20,
         "max_attachments": 3,
     },
+    # Alert e-mail over SMTP (ENG-02). Keep alerts_per_hour below the mail host's hourly
+    # sending limit (Hostidium: ask support; cPanel shared plans are often 100-500 per hour).
+    # Alerts over the limit wait and go out in the next hour; none are dropped.
+    "mail": {"alerts_per_hour": 50},
     "notification_channels": {
         "email": True,
         "telegram": True,

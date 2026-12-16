@@ -64,7 +64,16 @@ class InquiryOut(ORMModel):
     brief_at: datetime | None
     status: str
     received_at: datetime
+    # Speed to lead (ENG-05): set by "First contact made".
+    first_contact_at: datetime | None = None
+    first_contact_by_name: str | None = None
     created_at: datetime
+
+
+class FirstContactIn(BaseModel):
+    # Default: now. Give the real time when the contact was made earlier (for example a call
+    # made before the inquiry was entered). Never before the inquiry was received.
+    at: datetime | None = None
 
 
 class WebhookAck(BaseModel):

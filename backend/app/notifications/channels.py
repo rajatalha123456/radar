@@ -5,6 +5,8 @@ through here (constraint C6).
 """
 
 import smtplib
+import ssl
+from collections.abc import Callable
 from email.message import EmailMessage
 from typing import Protocol
 
@@ -12,6 +14,7 @@ import httpx
 
 from app.core.config import get_settings
 from app.models.core import Notification, User
+from app.services import mail_errors
 
 
 class ChannelError(Exception):
@@ -32,6 +35,42 @@ def _text(n: Notification) -> str:
     return f"{n.title}\n\n{n.body}{link}".strip()
 
 
+def _smtp_connect() -> smtplib.SMTP:
+    s = get_settings()
+    assert s.smtp_host
+    context = ssl.create_default_context()  # certificates are verified
+    if s.smtp_ssl:
+        return smtplib.SMTP_SSL(s.smtp_host, s.smtp_port, timeout=30, context=context)
+    smtp = smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=30)
+    if s.smtp_starttls:
+        smtp.starttls(context=context)
+    return smtp
+
+
+# Replaced in tests with a fake server.
+smtp_connect: Callable[[], smtplib.SMTP] = _smtp_connect
+
+
+def send_email(to: str, subject: str, body: str) -> None:
+    """Send one plain-text alert e-mail from SMTP_FROM. Raises ChannelError with a message an
+    Admin can act on (ENG-02)."""
+    s = get_settings()
+    if not s.smtp_host:
+        raise ChannelError("SMTP_HOST is not set")
+    msg = EmailMessage()
+    msg["From"] = s.smtp_from
+    msg["To"] = to
+    msg["Subject"] = subject
+    msg.set_content(body)
+    try:
+        with smtp_connect() as smtp:
+            if s.smtp_username and s.smtp_password:
+                smtp.login(s.smtp_username, s.smtp_password)
+            smtp.send_message(msg)
+    except (OSError, smtplib.SMTPException) as exc:
+        raise ChannelError(mail_errors.describe(exc, "SMTP", s.smtp_host, s.smtp_port)) from exc
+
+
 class EmailChannel:
     name = "email"
 
@@ -39,23 +78,7 @@ class EmailChannel:
         return bool(get_settings().smtp_host)
 
     def send(self, user: User, notification: Notification) -> None:
-        s = get_settings()
-        if not s.smtp_host:
-            raise ChannelError("SMTP_HOST is not set")
-        msg = EmailMessage()
-        msg["From"] = s.smtp_from
-        msg["To"] = user.email
-        msg["Subject"] = f"[Novu Deal Radar] {notification.title}"
-        msg.set_content(_text(notification))
-        try:
-            with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=30) as smtp:
-                if s.smtp_starttls:
-                    smtp.starttls()
-                if s.smtp_username and s.smtp_password:
-                    smtp.login(s.smtp_username, s.smtp_password)
-                smtp.send_message(msg)
-        except (OSError, smtplib.SMTPException) as exc:
-            raise ChannelError(f"SMTP failed: {exc}") from exc
+        send_email(user.email, f"[Novu Deal Radar] {notification.title}", _text(notification))
 
 
 class TelegramChannel:
